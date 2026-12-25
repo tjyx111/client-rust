@@ -3,3 +3,7 @@
 *.pdb
 # local node inventory (contains public IPs); keep out of version control
 /nodes.txt
+# Keep provisioned credentials and legacy key copies local.
+/vpn-config/
+/vpn-keys/sdk-udp.b64
+/docs/sdktest.md

@@ -2,21 +2,19 @@
 
 Rust implementation of the simple VPN client.
 
+Windows x64 开发入门请参阅[编译、打包与启动指南](docs/windows-build-run.md)。
+
 Repository-wide development rules are defined in [AGENTS.md](AGENTS.md).
 
 The authoritative implementation status, priorities, architecture plan, and
 automated-test requirements are maintained in
 [docs/project-progress.md](docs/project-progress.md).
 
-To resume development in a new session, read
-[docs/session-handoff.md](docs/session-handoff.md) before changing Rust code.
+The Windows entry points, control plane, packet handling, driver lifecycle,
+and status interface are documented in [the current design](docs/current-design.md).
 
 Run the local CI-equivalent S0 gate with:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
 ```
-
-Unconfirmed protocol, NetFilter ABI, failure-policy, and capacity research is
-kept as a future-stage draft in
-[docs/design-freeze-draft.md](docs/design-freeze-draft.md).

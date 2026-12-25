@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>连接与流量 · SDK 运维台</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#1c3541;background:#f1f5f7;font:14px "Segoe UI","Microsoft YaHei UI",sans-serif;height:100dvh;display:flex;flex-direction:column}
+header,nav,.tools,.filters,.panelhead,.foot{display:flex;align-items:center;gap:10px}
+header{background:#102d37;color:white;padding:0 2vw;min-height:54px;gap:16px}
+.mark{background:#8ee2bf;color:#103528;padding:4px 8px;border-radius:6px;font-weight:900}
+nav{height:54px;margin-left:16px;gap:0}
+button,select,input{font:inherit;border:1px solid #ccd9df;color:#244550;border-radius:6px;padding:7px 11px;background:white}
+button,select{cursor:pointer}
+button:hover:enabled{background:#ecf6f3;border-color:#529687}
+button:disabled{opacity:.5;cursor:default}
+button.active{background:#106858;border-color:#106858;color:white}
+button.active:hover:enabled{background:#125247}
+nav button,nav button:hover:enabled{height:100%;white-space:nowrap;background:transparent;border:0;border-radius:0;color:#bdd0d6;border-bottom:3px solid transparent;padding:3px 15px 0}
+nav button[aria-pressed=true],nav button:hover:enabled{color:white;border-bottom-color:#8ee2bf}
+#node{color:#bde8dc;font-size:13px}
+main{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 2vw 16px}
+.tools,.filters,.panelhead,.foot{flex-wrap:wrap}
+.tools{padding:13px 0}
+#live{border-radius:5px;background:#dcf2e8;color:#11634a;padding:4px 9px;font-size:13px}
+#live.paused{background:#fff0d5;color:#845009}
+.right{margin-left:auto}
+.muted,small,.foot{font-size:13px;color:#5b717c}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+.card,section,aside{background:white;border:1px solid #d6e1e6;border-radius:9px}
+.card{padding:11px 16px;color:#526976;font-size:13px}
+.number{display:block;font:600 23px Consolas,monospace;margin-top:4px;color:#173440}
+.page,section,aside{min-height:0;display:flex;flex:1;flex-direction:column;min-width:0}
+.split{display:flex;gap:12px;flex:1;min-height:0}
+aside{flex:0 0 min(380px,32vw);overflow:hidden}
+h2{font-size:16px;margin:0}
+.filters,.panelhead{padding:13px 16px}
+.filters input[type=search]{width:clamp(160px,20vw,340px);flex:1}
+label{white-space:nowrap;cursor:pointer}
+input[type=checkbox]{accent-color:#106858;vertical-align:middle}
+.scroll{overflow:auto;flex:1;min-height:0;scrollbar-gutter:stable}
+table{border-spacing:0;width:100%;white-space:nowrap;font-size:13px}
+th,td{text-align:left;padding:0 13px;height:37px;border-bottom:1px solid #e7edf0}
+th{position:sticky;top:0;background:#eef3f6;color:#526976;font-weight:600;z-index:1}
+#rows tr{cursor:pointer}
+#rows tr:hover{background:#f1f8f7}
+#rows tr.selected{background:#dff3ed;box-shadow:inset 3px 0 #10836b}
+#rows td:nth-child(3),#rows td:nth-child(4),#rows td:nth-child(7),dd{font-family:Consolas,"Microsoft YaHei UI",monospace}
+#rows td:first-child{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+[data-action="代理"]{color:#087058}
+[data-action="阻断"],.failed{color:#9f402e}
+.foot{border-top:1px solid #e1e9ed;padding:10px 16px}
+#detail{padding:0 18px;overflow:auto;flex:1;margin:0}
+dt{color:#627782;font-size:12px;margin:10px 0 4px}
+dd{margin:0;padding-bottom:9px;overflow-wrap:anywhere;border-bottom:1px solid #ecf1f3}
+aside .foot{display:grid;line-height:1.6}
+#controlLog td{padding-block:9px}
+#controlLog .failed{background:#fff4ed}
+#controlLog td:last-child{font:12px Consolas,monospace;white-space:pre;user-select:all}
+#controlLog td:nth-child(3){white-space:normal;min-width:170px;overflow-wrap:anywhere}
+#controlNote,#rulesNote{margin:0;padding:0 16px 12px}
+pre{overflow:auto;margin:0;padding:16px}
+dialog{border:1px solid #b4c9c4;border-radius:9px;max-width:min(480px,94vw);padding:23px;overflow-wrap:anywhere}
+dialog::backdrop{background:#15383d55}
+@media(max-width:1050px){
+aside{position:fixed;inset:0 0 0 auto;width:min(380px,95vw);z-index:3;box-shadow:-6px 0 28px #102d3733}
+#node{display:none}
+}
+@media(max-width:760px),(max-height:580px){
+header{min-height:44px}header b,.mark,.stats{display:none}nav{margin:0;height:44px;overflow:auto}nav button{padding-inline:9px}
+.tools,.filters,.foot{padding:7px;gap:6px}#status{width:100%;order:4;font-size:12px}
+.filters input[type=search]{min-width:120px}button,select,input{padding:6px 8px;font-size:13px}
+main{padding:0 6px 6px}.split{min-height:150px}.page{min-height:150px}
+}
+#menu{position:fixed;z-index:5;padding:6px;background:white;border:1px solid #ccd9df;border-radius:8px;box-shadow:0 7px 28px #102d3733;width:202px;max-height:95vh;overflow:auto}
+#menu strong{display:block;overflow:hidden;text-overflow:ellipsis;padding:7px;color:#516972}
+#menu button{border:0;display:block;width:100%;text-align:left;padding:9px}
+#menu [data-decision=block],#editError{color:#9f402e}
+#menu #onlyProcess{border-top:1px solid #d6e1e6}
+#editor{width:min(445px,95vw)}
+#editor label{display:grid;grid-template-columns:90px 1fr;margin-top:12px;align-items:center}
+#editor input,#editor select{min-width:0}
+#ruleRows button{padding:3px 8px;margin-right:5px;font-size:13px}
+#ruleRows td:nth-child(5){max-width:320px;white-space:normal;overflow-wrap:anywhere}
+#saveNote{color:#11634a}
+</style>
+<header><span class="mark">S</span><b>Simple VPN</b>
+<nav aria-label="运维视图">
+<button data-page="connections" aria-pressed="true">连接列表</button>
+<button data-page="rules" aria-pressed="false">游戏规则</button>
+<button data-page="diagnosis" aria-pressed="false">控制面诊断</button>
+<button data-page="system" aria-pressed="false">SDK 状态</button>
+</nav><span class="right" id="node">等待读取节点</span></header>
+<main>
+<div class="tools"><span id="live">实时刷新</span><span id="status" class="muted">正在连接本机 SDK</span>
+<button class="right" id="pause">暂停刷新</button><button id="once">刷新一次</button></div>
+<div class="page" id="connections">
+<div class="stats">
+<div class="card">连接记录<strong class="number" id="total">—</strong></div>
+<div class="card">观测上行 · KiB/s<strong class="number" id="up">—</strong></div>
+<div class="card">观测下行 · KiB/s<strong class="number" id="down">—</strong></div>
+<div class="card" title="已记录连接中无法识别进程名的条数">未知进程连接<strong class="number" id="unknown">—</strong></div>
+<div class="card" title="本次会话中因记录表已满、写入竞争或找不到记录而未记入的判路或流量更新次数。与未知进程分开统计，不代表网络丢包。">未记录事件 ⓘ<strong class="number" id="missed">—</strong></div></div>
+<div class="split"><section>
+<div class="filters">
+<input id="search" type="search" placeholder="搜索进程、地址或规则" aria-label="搜索连接">
+<select id="protocol" aria-label="协议"><option>全部协议</option><option>UDP</option><option>TCP</option><option>DNS</option></select>
+<select id="action" aria-label="动作"><option>全部动作</option><option>直连</option><option>代理</option><option>阻断</option></select>
+<label><input type="checkbox" id="follow"> 跟随最新</label>
+<button id="exportTraffic" disabled title="导出当前筛选的进程、目标端点、判路与字节统计，不含本地地址">导出流量 JSON</button>
+</div>
+<div class="scroll" id="list"><table><thead><tr><th>进程</th><th>协议</th><th>目的 IP:端口</th><th>本地 IP:端口</th><th>动作</th><th>命中规则</th><th>上行 / 下行 (B)</th><th>最近状态</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot"><span id="count">等待采样</span><span class="right">点击查看详情，右键添加规则 · 导出仅含筛选结果</span></div>
+</section>
+<aside hidden id="drawer" aria-label="连接详情">
+<div class="panelhead"><h2>连接详情</h2><small id="record"></small><button class="right" id="close" aria-label="关闭详情">✕</button></div>
+<dl id="detail"></dl>
+<div class="foot"><small id="hint"></small><button class="active" id="addProxy" disabled>添加代理规则</button></div>
+</aside></div></div>
+<section class="page" hidden id="rules">
+<div class="panelhead"><h2>游戏规则</h2><span id="ruleScope" class="muted"></span>
+<button id="newRule" class="right" disabled>＋ 添加规则</button><button id="discard" disabled>放弃修改</button>
+<button id="saveRules" class="active" disabled>保存全部规则</button></div>
+<p id="rulesNote" class="muted"></p>
+<div class="scroll"><table><thead><tr><th>顺序</th><th>来源</th><th>进程</th><th>协议</th><th>目标 / 解析器</th><th>动作</th><th>保存后命中</th><th>操作</th></tr></thead><tbody id="ruleRows"></tbody></table></div>
+<div class="foot"><span id="saveNote" role="status"></span><span class="right">保存后仅影响新连接 · 线上版本升高时覆盖本地修改</span></div>
+</section>
+<div id="menu" hidden><strong id="menuName"></strong>
+<button data-decision="block">添加阻断规则</button><button data-decision="proxy">添加代理规则</button><button data-decision="direct">添加直连规则</button>
+<button id="onlyProcess">仅显示此进程</button><button id="onlyRemote">仅显示此目标</button></div>
+<dialog id="editor"><form id="editForm">
+<h2 id="editTitle">添加游戏规则</h2>
+<label>进程<input id="exe" required maxlength="255" placeholder="curl.exe"></label>
+<label>协议<select id="proto" required><option value="">请选择协议</option><option>TCP</option><option>UDP</option></select></label>
+<label>目标 IPv4<input id="ip" placeholder="可选，例如 192.0.2.1" maxlength="15"></label>
+<label>目标端口<input id="port" type="number" placeholder="可选，1–65535" min="1" max="65535"></label>
+<label>域名后缀<input id="domain" placeholder="可选，例如 example.com" maxlength="253"></label>
+<label>动作<select id="decision"><option value="block">阻断</option><option value="proxy">代理</option><option value="direct">直连</option></select></label>
+<label>位置<select id="position"><option value="head">首部 · 优先匹配</option><option value="tail">尾部 · 未命中线上规则时匹配</option></select></label>
+<p class="muted">目标留空表示不限，填写多项时须全部匹配。域名后缀包含子域名，依赖 SDK 已观测到的 DNS 解析记录。</p>
+<p id="editError" role="alert"></p>
+<div class="tools"><button id="editCancel" type="button">取消</button><button class="active right" id="addDraft">加入草稿</button></div>
+</form></dialog>
+<section class="page" hidden id="system"><div class="panelhead"><h2>SDK 状态与计数器</h2></div><pre id="metrics"></pre></section>
+<section class="page" hidden id="diagnosis"><div class="panelhead"><h2>控制面诊断</h2><small id="controlCount"></small>
+<label class="right"><input type="checkbox" id="failedOnly" style="width:auto"> 只看失败</label>
+<button class="active" id="exportControl" disabled>导出诊断 JSON</button></div>
+<p id="controlNote" class="muted" role="status">等待首次采样</p>
+<div class="scroll" id="controlLog"><table><thead><tr><th>本机时间</th><th>接口</th><th>参数</th><th>HTTP</th><th>结果 / 耗时</th><th>业务码 / 原因</th><th>请求 ID · 客户端 / 服务端</th></tr></thead><tbody id="controlRows"></tbody></table></div></section>
+</main>
+<script>
+"use strict";
+function el(id){return document.getElementById(id)}
+let token=location.hash.slice(1);
+if(token){sessionStorage.setItem("ops-token",token); history.replaceState(null,"","/")}
+else {token=sessionStorage.getItem("ops-token")}
+if(!token){token=window.prompt("请输入运维密码")||"";}
+let traffic=null, selected=null, previous=null, fresh=false;
+async function api(path,method,body){
+    const response=await fetch(path,{method,body,headers:{Authorization:"Bearer "+token},cache:"no-store",signal:AbortSignal.timeout(5000)});
+    if(!response.ok){throw Error(response.status===401?"登录已失效，请从客户端复制就绪地址":await response.text())}
+    return response;
+}
+let paused=false, timer=null, pending=false, epoch=0, sampleTime=0;
+let visible=[], chosen=null, currentPage="connections";
+const elements=new Map();
+function changePage(event){
+    currentPage=event.currentTarget.dataset.page;
+    for(const tab of document.querySelectorAll("nav button")){
+        const active=tab.dataset.page===currentPage;
+        tab.setAttribute("aria-pressed",String(active));
+        el(tab.dataset.page).hidden=!active;
+    }
+    if(currentPage==="diagnosis")showDiagnostics();
+    if(currentPage==="rules")showRules();
+    if(currentPage==="connections")showDetails();
+}
+let activeRules=null, edits=null, editing=-1, saving=false, formVersion=null;
+const names={block:"阻断",proxy:"代理",direct:"直连"};
+function currentRules(){
+    return activeRules&&traffic&&activeRules.generation===traffic.generation;
+}
+function ruleKey(view){return view?view.generation+"/"+view.edit:""}
+function editable(){
+    return fresh&&currentRules()&&!saving&&(!edits||ruleKey(edits)===ruleKey(activeRules));
+}
+function ruleButton(cell,label,operation,index){
+    const button=document.createElement("button");
+    button.type="button";button.textContent=label;
+    button.dataset.index=index;button.dataset.operation=operation;
+    button.disabled=!editable();button.onclick=operate;
+    cell.append(button);
+}
+function addRuleRow(group,key,rule,index){
+    const tr=el("ruleRows").insertRow();
+    const fallback=group==="线上"&&rule.process&&!rule.dst_ip&&!rule.dst_port&&!rule.domain_suffix;
+    let target=rule.remote||((rule.dst_ip||"*")+":"+(rule.dst_port||"*"));
+    if(rule.domain_suffix)target+=" · "+rule.domain_suffix;
+    if(rule.resolver)target+=" → "+rule.resolver;
+    const label=rule.enabled===false?"已禁用":names[rule.action]||"代理";
+    const hits=index>=0&&!edits?activeRules.hits[index]??0:"—";
+    for(const value of [key,group+(fallback?" · 进程兜底":""),rule.process||"*",rule.protocol.toUpperCase(),target,label,hits]){
+        tr.insertCell().textContent=value;
+    }
+    tr.cells[5].dataset.action=label;
+    const cell=tr.insertCell();
+    if(index>=0){
+        ruleButton(cell,"编辑","edit",index);
+        ruleButton(cell,rule.enabled?"禁用":"启用","toggle",index);
+        ruleButton(cell,"删除","remove",index);
+    }else{cell.textContent="只读"}
+}
+function showRules(){
+    const view=edits||activeRules;
+    el("ruleRows").replaceChildren();
+    el("newRule").disabled=!editable()||view.users.length>=32;
+    el("saveRules").disabled=!edits||!editable();
+    el("discard").disabled=!edits||saving;
+    el("ruleScope").textContent=view?view.game+" / "+view.area+" · 版本 "+view.rule_version+(view.revision?" · "+view.revision:""):"";
+    el("rulesNote").textContent=view?"用户规则 "+view.users.length+" / 32 条 · 线上 "+view.online.length+" 条 · 首部优先，线上目标规则优先于进程兜底，尾部仅匹配未命中流量。":"请先启动加速以加载游戏规则。临时代理规则 "+(traffic?.rules.length||0)+" / 32 条";
+    if(view){
+        let i=0;
+        while(i<view.users.length&&view.users[i].head){
+            addRuleRow("首部","U"+(i+1),view.users[i],i);i++;
+        }
+        for(let n=0;n<view.online.length;n++)addRuleRow("线上","G"+(n+1),view.online[n],-1);
+        for(;i<view.users.length;i++)addRuleRow("尾部","U"+(i+1),view.users[i],i);
+    }
+    for(const rule of traffic?.rules||[])addRuleRow("临时代理","L"+rule.id,rule,-1);
+    if(edits&&!editable()&&!saving)el("saveNote").textContent="采样中断或版本已变，请刷新核对。版本冲突时请放弃旧草稿。";
+}
+function startEditing(index,source,action){
+    if(!editable()||(index<0&&(edits||activeRules).users.length>=32))return;
+    editing=index;formVersion=ruleKey(activeRules);
+    // 连接只提供进程名，避免把偶然访问的服务器地址误存成固定约束。
+    const existing=index>=0?source:null;
+    const target=(existing?.remote||":").split(":");
+    document.querySelector('[data-page="rules"]').click();
+    el("editTitle").textContent=index<0?"添加游戏规则":"编辑游戏规则";
+    el("exe").value=source?.process||"";
+    el("proto").value=existing?.protocol||"";
+    el("ip").value=existing?.dst_ip||target[0];
+    el("port").value=existing?.dst_port||target[1];
+    el("domain").value=existing?.domain_suffix||"";
+    el("decision").value=action;
+    el("position").value=source?.head===false?"tail":"head";
+    el("editError").textContent="";
+    el("editor").showModal();
+    el(source&&!existing?"proto":"exe").focus();
+}
+function editList(){
+    if(!edits)edits=structuredClone(activeRules);
+    el("saveNote").textContent="草稿未保存 · 当前判路未改变";
+    return edits.users;
+}
+function operate(event){
+    if(!editable())return;
+    const {operation,index}=event.currentTarget.dataset;
+    const i=Number(index);
+    const rule=(edits||activeRules).users[i];
+    if(operation==="edit"){startEditing(i,rule,rule.action);return}
+    const list=editList();
+    if(operation==="remove")list.splice(i,1);
+    else list[i].enabled=!rule.enabled;
+    showRules();
+}
+function putDraft(event){
+    event.preventDefault();
+    if(!editable()||formVersion!==ruleKey(activeRules)){
+        el("editError").textContent="采样中断或版本已变化，请重新打开。";return;
+    }
+    const process=el("exe").value.trim(), ip=el("ip").value.trim(), port=Number(el("port").value);
+    const parts=ip.split(".");
+    const domain=el("domain").value.trim().replace(/\.$/,"");
+    if(!/^[^\\/:*?"<>|]+\.exe$/i.test(process)||new TextEncoder().encode(process).length>255){
+        el("editError").textContent="请填写具体 exe 文件名";return;
+    }
+    if((ip&&(parts.length!==4||parts.some(function invalid(v){return !/^(0|[1-9]\d{0,2})$/.test(v)||Number(v)>255})||
+        +parts[0]===0||+parts[0]===127||+parts[0]>=224))||(el("proto").value==="UDP"&&port===53)){
+        el("editError").textContent="请填写有效单播 IPv4，禁止回环和 UDP DNS";return;
+    }
+    if(el("domain").value.trim()&&(!domain||domain.length>253||domain.split(".").some(function invalidLabel(part){return !/^[a-zA-Z0-9_-]{1,63}$/.test(part)}))){
+        el("editError").textContent="请输入域名后缀，例如 example.com，无需通配符或网址前缀";return;
+    }
+    const list=editList(), old=list[editing];
+    const rule={process,protocol:el("proto").value,action:el("decision").value,head:el("position").value==="head",enabled:old?.enabled??true};
+    if(ip)rule.dst_ip=ip;
+    if(port)rule.dst_port=port;
+    if(domain)rule.domain_suffix=domain;
+    if(old&&old.head===rule.head)list[editing]=rule;
+    else{
+        if(old)list.splice(editing,1);
+        if(rule.head)list.unshift(rule);else list.push(rule);
+    }
+    el("editor").close();
+    document.querySelector('[data-page="rules"]').click();
+}
+async function saveChanges(){
+    if(!edits||!editable())return;
+    const submitted=edits;
+    saving=true;showRules();
+    el("saveNote").textContent="正在保存…";
+    try{
+        const {generation,edit,users}=submitted;
+        const response=await api("/api/game-rules","POST",JSON.stringify({generation,edit,users}));
+        const saved=await response.json();
+        if(edits!==submitted)return;
+        // 保存前发出的状态请求可能迟到，不能覆盖已确认的规则。
+        epoch++;
+        activeRules=saved;edits=null;
+        el("saveNote").textContent="已保存 · 仅新连接使用新规则";
+    }catch(error){
+        if(edits===submitted)el("saveNote").textContent="保存未确认 · "+error.message+"，请刷新核对";
+    }finally{saving=false;showRules()}
+}
+function receiveRules(view){
+    if(view?.generation!==traffic.generation)view=null;
+    activeRules=view;
+    if(currentPage==="rules")showRules();
+}
+function closeMenu(){el("menu").hidden=true}
+function context(event){
+    event.preventDefault();choose(event);
+    const menu=el("menu");menu.hidden=false;
+    el("menuName").textContent=chosen.process||"未知进程";
+    for(const button of menu.querySelectorAll("[data-decision]")){
+        button.disabled=!editable()||!chosen.process||chosen.protocol==="DNS"||(edits||activeRules).users.length>=32;
+    }
+    el("onlyProcess").disabled=!chosen.process;
+    menu.style.left=Math.max(0,Math.min(innerWidth-menu.offsetWidth-6,event.clientX))+"px";
+    menu.style.top=Math.max(0,Math.min(innerHeight-menu.offsetHeight-6,event.clientY))+"px";
+}
+function menuAction(event){
+    const button=event.target.closest("button");
+    if(!button||!chosen)return;
+    closeMenu();
+    if(button.dataset.decision)startEditing(-1,chosen,button.dataset.decision);
+    else{el("search").value=button.id==="onlyProcess"?chosen.process:chosen.remote.split(":")[0];filterRows()}
+}
+el("menu").onclick=menuAction;
+document.addEventListener("pointerdown",function outsideMenu(event){if(!el("menu").contains(event.target))closeMenu()});
+el("list").addEventListener("scroll",closeMenu);
+el("newRule").onclick=function newRule(){startEditing(-1,null,"proxy")};
+el("editCancel").onclick=function cancelEdit(){el("editor").close()};
+el("editForm").onsubmit=putDraft;
+el("saveRules").onclick=saveChanges;
+el("discard").onclick=function discardChanges(){edits=null;el("saveNote").textContent="已放弃草稿";showRules()};
+function choose(event){
+    closeMenu();
+    el("follow").checked=false;
+    elements.get(selected)?.classList.remove("selected");
+    selected=Number(event.currentTarget.dataset.id);
+    event.currentTarget.classList.add("selected");
+    chosen=null;
+    showDetails();
+    el("detail").scrollTop=0;
+}
+function clearSelection(){
+    elements.get(selected)?.classList.remove("selected");
+    selected=null;chosen=null;
+    el("drawer").hidden=true;
+}
+function showDetails(){
+    if(selected===null)return;
+    const row=traffic.rows.find(function matches(item){return item.id===selected});
+    if(row)chosen=row;
+    if(!chosen)return;
+    el("drawer").hidden=false;
+    el("record").textContent="#"+selected+(!row?" · 已离开列表":!elements.has(selected)?" · 已筛除":"");
+    const fields={"进程":chosen.process||"未知进程","协议":chosen.protocol,"目的地址":chosen.remote,"本地地址":chosen.local,"动作":chosen.action,"命中规则":chosen.rule,"上行 / 下行 (B)":chosen.up+" / "+chosen.down,"最近状态":chosen.state};
+    const detail=el("detail");
+    let i=0;
+    for(const [key,value] of Object.entries(fields)){
+        if(!detail.children[i]){
+            const term=document.createElement("dt");term.textContent=key;
+            detail.append(term,document.createElement("dd"));
+        }
+        const item=detail.children[i+1];
+        if(item.textContent!==value)item.textContent=value;
+        i+=2;
+    }
+    const allowed=editable()&&row&&row.protocol!=="DNS"&&row.process&&(edits||activeRules).users.length<32;
+    el("addProxy").disabled=!allowed;
+    el("hint").textContent=!fresh?"采样中断，请刷新后重试。":!row?"记录已离开当前快照，仅保留最后一次详情。":!allowed?"需要已识别进程的 TCP 或 UDP 连接和可编辑的游戏规则。":"将进程名带入游戏规则页，保存后仅影响新连接。";
+}
+function updateRow(row){
+    let tr=elements.get(row.id);
+    if(!tr){
+        tr=document.createElement("tr");tr.dataset.id=row.id;tr.onclick=choose;tr.oncontextmenu=context;
+        elements.set(row.id,tr);
+        el("rows").append(tr);
+    }
+    const values=[row.process||"未知进程",row.protocol,row.remote,row.local,row.action,row.rule,row.up+" / "+row.down,row.state];
+    for(let i=0;i<values.length;i++){
+        const cell=tr.cells[i]||tr.insertCell();
+        if(cell.textContent!==values[i])cell.textContent=values[i];
+    }
+    if(tr.cells[4].dataset.action!==row.action)tr.cells[4].dataset.action=row.action;
+    tr.classList.toggle("selected",selected===row.id);
+}
+function render(){
+    if(!traffic)return;
+    const search=el("search").value.trim().toLowerCase();
+    visible=[];
+    const ids=new Set();
+    for(const row of traffic.rows){
+        if(el("protocol").selectedIndex && row.protocol!==el("protocol").value)continue;
+        if(el("action").selectedIndex && row.action!==el("action").value)continue;
+        if(search&&![row.process||"未知进程",row.local,row.remote,row.rule].join(" ").toLowerCase().includes(search))continue;
+        visible.push(row);ids.add(row.id);
+    }
+    // 快照按地址排列，页面按记录序号追加，已有行不会被新连接挤走。
+    for(const [id,tr] of elements){
+        if(!ids.has(id)){tr.remove();elements.delete(id)}
+    }
+    visible.sort(function byId(a,b){return a.id-b.id});
+    let next=el("rows").firstChild;
+    for(const row of visible){
+        updateRow(row);
+        const tr=elements.get(row.id);
+        if(next!==tr)el("rows").insertBefore(tr,next);
+        next=tr.nextSibling;
+    }
+    if(el("follow").checked&&currentPage==="connections")el("list").scrollTop=el("list").scrollHeight;
+    el("count").textContent=visible.length+" / "+traffic.rows.length+" 条连接";
+    el("exportTraffic").disabled=!visible.length;
+    showDetails();
+}
+function filterRows(){
+    el("list").scrollTop=0;
+    render();
+}
+function addProxy(){
+    if(el("addProxy").disabled||!chosen)return;
+    startEditing(-1,chosen,"proxy");
+}
+function exportTraffic(){
+    if(!visible.length)return;
+    // 只导出当前可见记录的允许字段，避免夹带鉴权、控制面诊断和本地地址。
+    const rows=[];
+    for(const row of visible){
+        const {id,process,protocol,remote,action,rule,up,down,state}=row;
+        rows.push({id,process,protocol,remote,action,rule,up,down,state});
+    }
+    const report={schema_version:1,sampled_at_unix_ms:sampleTime,generation:traffic.generation,missed:traffic.missed,total:traffic.rows.length,rows};
+    const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+    if(blob.size>4194304){window.alert("导出超过 4 MiB，请缩小筛选范围");return}
+    const link=document.createElement("a");
+    link.download="sdk-traffic-"+sampleTime+".json";
+    link.href=URL.createObjectURL(blob);
+    try{link.click()}finally{setTimeout(URL.revokeObjectURL,1000,link.href)}
+}
+let diagnostics=null, exporting=false;
+function showDiagnostics(){
+    const log=diagnostics;
+    if(!log)return;
+    const labels={ok:"成功",http_error:"HTTP 错误",invalid_response:"响应无效",timeout:"超时",tls:"TLS 失败",transport:"连接失败"};
+    const fragment=document.createDocumentFragment();
+    let failed=0;
+    for(let i=log.records.length-1;i>=0;i--){
+        const row=log.records[i], bad=row.result!=="ok";
+        if(bad)failed++;
+        if(!bad&&el("failedOnly").checked)continue;
+        const tr=document.createElement("tr");
+        if(bad)tr.className="failed";
+        const params=[];
+        if(row.game)params.push("game="+row.game);
+        if(row.area)params.push("area="+row.area);
+        const ids=row.request_id+(row.response_request_id&&row.response_request_id!==row.request_id?"\n"+row.response_request_id:"");
+        const reason=row.reason||(row.result==="http_error"?"未提供可展示的原因":"");
+        for(const value of [new Date(row.at_unix_ms).toLocaleTimeString(),row.method+" "+row.path,params.join(" & ")||"—",row.http_status??"—",(labels[row.result]||row.result)+" · "+row.elapsed_ms+" ms",[row.control_code,reason].filter(Boolean).join(" / ")||"—",ids]){
+            tr.insertCell().textContent=value;
+        }
+        fragment.append(tr);
+    }
+    el("controlRows").replaceChildren(fragment);
+    el("controlCount").textContent=log.records.length+" 条 · "+failed+" 次失败";
+    el("controlNote").textContent="本次运行最近 "+log.capacity+" 条，导出包含全部已保留请求。已淘汰 "+log.evicted_total+" 条，文件写入失败 "+log.write_errors_total+" 次。";
+}
+function downloadDiagnostics(sample){
+    const log=sample.control_diagnostics;
+    if(log?.schema_version!==1||!Array.isArray(log.records)||log.records.length>128)throw Error("诊断格式异常");
+    const file=new Blob([JSON.stringify({sampled_at_unix_ms:sample.sampled_at_unix_ms,...log},null,2)],{type:"application/json"});
+    if(file.size>1048576)throw Error("诊断文件超过限制");
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(file);
+    link.download="sdk-control-"+sample.sampled_at_unix_ms+".json";
+    try{link.click()}finally{setTimeout(URL.revokeObjectURL,1000,link.href)}
+}
+async function exportDiagnostics(){
+    if(exporting)return;
+    exporting=true;el("exportControl").disabled=true;
+    try{const response=await api("/api/status","GET");downloadDiagnostics(await response.json())}
+    catch(error){window.alert("诊断导出失败 · "+error.message)}
+    finally{exporting=false;el("exportControl").disabled=!fresh}
+}
+el("failedOnly").onchange=showDiagnostics;
+el("exportControl").onclick=exportDiagnostics;
+function acceptSample(sample){
+    const current=sample.traffic;
+    if(!Array.isArray(current.rows)||current.rows.length>4096||!Array.isArray(current.rules)||current.rules.length>32)throw Error("连接快照超出限制");
+    if(!traffic||current.generation!==traffic.generation||sample.uptime_ms<previousUptime){
+        closeMenu();el("editor").close();edits=null;activeRules=null;el("saveNote").textContent="";
+        clearSelection();previous=null;
+        elements.clear();el("rows").replaceChildren();
+        el("list").scrollTop=0;
+    }
+    previousUptime=sample.uptime_ms;
+    traffic=current;fresh=true;sampleTime=sample.sampled_at_unix_ms;
+    diagnostics=sample.control_diagnostics;
+    if(currentPage==="diagnosis")showDiagnostics();
+    receiveRules(sample.game_rules);
+    el("exportControl").disabled=exporting||!diagnostics;
+    el("status").textContent="会话 "+sample.state.session+"　·　驱动 "+sample.state.driver+"　·　"+new Date(sampleTime).toLocaleTimeString();
+    el("node").textContent="节点　"+(traffic.node||"尚未连接");el("total").textContent=traffic.rows.length;el("missed").textContent=traffic.missed;
+    const now={up:0,down:0,time:sample.uptime_ms};
+    let unknown=0;
+    for(const row of traffic.rows){now.up+=row.up;now.down+=row.down;if(!row.process)unknown++}
+    el("unknown").textContent=unknown;
+    for(const key of ["up","down"]){
+        el(key).textContent=previous&&now.time>previous.time&&now[key]>=previous[key]?((now[key]-previous[key])*1000/(now.time-previous.time)/1024).toFixed(1):"—";
+    }
+    previous=now;
+    el("metrics").textContent=JSON.stringify({state:sample.state,metrics:sample.metrics,rules:traffic.rules},null,2);
+    render();
+}
+let previousUptime=0;
+async function refresh(){
+    clearTimeout(timer);
+    if(pending)return;
+    pending=true;
+    el("once").disabled=true;
+    const requestEpoch=epoch;
+    try{
+        const response=await api("/api/status","GET");
+        const sample=await response.json();
+        // 暂停前发出的响应不能改变冻结画面。
+        if(requestEpoch===epoch)acceptSample(sample);
+    }catch(error){
+        if(requestEpoch!==epoch)return;
+        fresh=false;previous=null;showRules();closeMenu();el("exportControl").disabled=true;
+        el("status").textContent="采样中断 · "+error.message;
+        el("addProxy").disabled=true;el("up").textContent=el("down").textContent="—";
+        showDetails();
+    }finally{
+        pending=false;el("once").disabled=false;
+        if(!paused)timer=setTimeout(refresh,requestEpoch===epoch?1500:0);
+    }
+}
+function togglePause(){
+    paused=!paused;epoch++;clearTimeout(timer);
+    el("live").textContent=paused?"已暂停":"实时刷新";
+    el("live").classList.toggle("paused",paused);
+    el("pause").textContent=paused?"恢复刷新":"暂停刷新";
+    if(!paused){previous=null;refresh()}
+}
+function escapeDetail(event){
+    if(event.key==="Escape"&&!el("menu").hidden){closeMenu();return}
+    if(event.key==="Escape"&&!el("editor").open&&currentPage==="connections")clearSelection();
+}
+for(const tab of document.querySelectorAll("nav button"))tab.onclick=changePage;
+el("pause").onclick=togglePause;el("once").onclick=refresh;
+el("follow").onchange=render;el("exportTraffic").onclick=exportTraffic;
+el("close").onclick=clearSelection;document.addEventListener("keydown",escapeDetail);
+el("protocol").onchange=filterRows;el("action").onchange=filterRows;el("search").oninput=filterRows;
+el("addProxy").onclick=addProxy;
+refresh();
+</script></html>

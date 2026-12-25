@@ -1,349 +1,127 @@
-# Simple VPN Client 项目进展与实施规划
+# Simple VPN Client 椤圭洰杩涘睍涓庡疄鏂借鍒?
 
-> 本文件是本项目唯一的功能状态台账。新增、完成、调整、废弃功能时，必须在同一提交中更新本文件。
->
-> 只有生产实现、对应自动化测试和适用验收全部完成后，功能才可由 `[ ]` 改为 `[x]`。参考项目已经完成不代表本项目已经完成。
+- [ ] 单进程 CLI 加速（d2516e79-fix）。Windows SDK 按完整映像路径、PID、创建时间和存活句柄绑定本会话的首个确认实例。已核对 xacc-route-sdk ff03d709d43db90cc2fe7bbedbfb3dd881e9064a 的 drivers/windows/netfilter/callbacks.go:280、:408、:985、:999 和 netfilter.go:1847，沿用身份判定、直连回投与退出边界。离线测试覆盖 scope_matches_full_image_and_rejects_events_older_than_process、scoped_udp_and_dns_route_only_the_target_to_the_tunnel 和既有端点回收测试。真实 PID 复用、驱动容量压力下的非目标流量、同流回程和实机退出待验。
+- [ ] [CS2 瀹炴満娴侀噺鍙娴嬫€(2026-12-23-cs2-observation.md)銆傚悓鍚嶅洖鏄炬帰閽?G5/G6 宸插弻鍚戦獙璇侊紝`protocol_actions_and_snapshot_limits` 瑕嗙洊涓夊崗璁笁鍔ㄤ綔銆丏NS 鍚堝苟銆?096 琛屼笂闄愬拰鎹唬銆傜湡瀹炴父鎴忋€佷唬鐞?DNS 瓒呮椂瀹氫綅銆佸疄闄呴樆鏂拰鍥炶皟缁堟€佸璐﹀緟楠屻€?- [ ] [杩炴帴蹇収瀵煎嚭 v1](current-design.md#杩炴帴蹇収瀵煎嚭-v1寰呯‘璁?銆傚緟纭鍚庢帴鍏?18080锛岄獙鏀跺寘鍚叏琛ㄥ鍑恒€佽劚鏁忋€佹崲浠ｃ€侀壌鏉冨け璐ャ€佽秴鏃跺拰瀹归噺闄愬埗銆?
+- [ ] 游戏级规则接口已接入，GET /v1/game-rules 只传 game，校验 rule_version，revision 可选。签票保留区服。回归 snapshot_matches_game_and_requires_integer_version、fetches_frozen_game_rules_over_https_and_rejects_denial、observes_real_gui_login_lines_failures_and_close。2026-12-25 14:49–14:50 北京时间，测试控制面 v0.1.18 的 TLS 1.3 双向认证、健康检查、登录、心跳、游戏、区服、线路均通过。cs2 和 testgame 不带区服取规则均返回 200，版本均为整数 1，分别 8 条和 2 条。Windows x64 Release 的 --check-game-rules 另行校验 cs2 通过。cs2/west 和 testgame/testhk 签票均为 201，响应字段校验通过。本次未执行节点 AUTH、驱动或跨区实测，每个游戏仅开放一个区服。待非作者审查。
+  - 2026-12-25 14:55–14:56 北京时间复测桌面包。更新前规则检查返回 HTTP 400，阶段 game_rules，错误码 bad_request。运行 ./cp.sh 后配置哈希不变，桌面主程序 SHA-256 为 F393847FB724437A7703760D7B8849F1616A2295A74B6376966507E31AB88260，规则检查返回 8 条、版本 1。使用独立用户数据目录启动桌面主程序 GUI，cs2/west 与 testgame/testhk 的 admission、session、driver、worker 均 ready。CS2 停止时本机状态查询一次 WinError 10049，退出码 0，驱动服务清理正常。testgame 显示已停止加速，退出码 0。未启动游戏或验证业务流量。
+- [ ] [游戏规则缓存与版本更新](current-design.md#游戏规则缓存与版本更新)。同一游戏跨区共享本地表，仅更高 rule_version 整表替换并清除用户修改。已接入 GUI 与 CLI，cache_scope_versions_and_rollback 覆盖作用域、跨区重读、同版、降版、升级和写失败。待真实控制面跨版本验证。
+- [ ] keepalive 通知游戏规则更新留待后续。需验证重复、乱序、断线重连、更新失败和退出取消。
+- [ ] [妗岄潰鍚姩鏉冮檺鍜岄┍鍔ㄩ敊璇彁绀篯(current-design.md#杩涚▼鍚姩涓庣櫥褰?銆傚惎鍔ㄥ櫒閫氳繃娓呭崟璇锋眰绠＄悊鍛樻潈闄愶紝鍔犻€熷墠妫€鏌ユ湇鍔″垱寤烘潈闄愶紝澶辫触鍘熷洜鍚屾鏄剧ず鍦ㄧ獥鍙ｅ拰鏃ュ織銆傛祴璇?`only_desktop_launcher_requests_elevation`銆乣driver_preflight_checks_create_access_and_propagates_close_failure`銆乣observes_session_cancel_ready_and_cleanup` 瑕嗙洊娓呭崟鑼冨洿銆佹潈闄愭嫆缁濄€佸彞鏌勫叧闂け璐ュ拰 GUI 鎻愮ず銆備氦浜掑紡 UAC 纭鍙婂彇娑堛€侀潪浣滆€呭鏌ュ緟楠屻€?
+- [ ] [控制面请求诊断](current-design.md#控制面请求诊断)。GUI 显示 HTTP 失败阶段和业务码，18080 可筛选和导出，双文件轮转。回归 legacy_query_identifies_unexpected_area_without_recording_secrets、diagnostic_history_is_bounded_and_rejects_untrusted_detail、diagnostic_file_rotation_and_write_failure、fetches_frozen_game_rules_over_https_and_rejects_denial、loopback_requires_browser_token_and_revokes_it_on_stop。实机 Chrome 已验证登录、心跳、游戏目录与导出，模拟 400 验证筛选。新服务端错误字段对接及非作者审查待验。[操作说明](windows-build-run.md#控制面请求失败怎么查)
+- [ ] [进程关闭等待](current-design.md#进程关闭等待)。绑定进程退出后端点宽限 500 ms，桌面端先发送停止信号，运维读取分段检查。process_exit_grace_is_half_a_second 和 GUI 关闭回归覆盖，真实驱动关闭耗时待验。
+- [ ] [本地运维口令配给](windows-build-run.md)。构建可选读取本机配置，缺省生成随机访问令牌。GitHub Actions 在临时 runner 上生成合成证书和 UDP 密钥，沿用 scripts/verify.ps1。local_token_is_optional_and_rejects_invalid_input 覆盖缺省、有效、空白与超长输入。待独立审查。
+- [ ] [运维台连接列表 P0](current-design.md#运维台连接列表-p0)。固定详情、标签页、增量刷新、暂停与单次刷新、筛选导出，未记录事件与未知进程分别统计。scripts/test-ops-ui.cjs 验证浏览器交互和 4096 行边界，protocol_actions_and_snapshot_limits 验证采集上限。待真实游戏验收与审查。
+- [ ] [手动规则持久化](current-design.md#手动规则持久化)。18080 显示完整列表，支持首部优先或尾部追加，整表原子保存。连接详情和右键进入持久化表单，选填 IPv4、端口与域名后缀，旧流保持原判路。optional_targets_and_cached_domains 覆盖组合条件与排除范围。ordered_actions_and_limits、edited_rules_only_route_new_flows、edit_request_limits、scripts/test-ops-ui.cjs 覆盖顺序、三种动作、旧流、容量、过期编辑及页面操作。待真实驱动验收、性能取证与独立审查。
+- [ ] UDP/TCP 鏀跺彂璺緞鍙鎬ф敼閫犮€俉indows 宸叉帴鍏ョ嫭绔嬩笂琛屽惊鐜拰涓嬭绾跨▼锛屼娇鐢ㄧ嫭绔嬪洖鍖呴槦鍒楋紝鏄犲皠涓?DNS 鏌ヨ鍏堜簬鍙戦€佸彂甯冦€備唬鐞?UDP 鍙戦€佸け璐ヤ繚鐣欏凡鐧昏鐘舵€侊紝娴嬭瘯 bounded_queue_closes_and_drains_through_network_failure 楠岃瘉鍚庣画鍖呭鐢ㄨ櫄鎷熺鍙ｃ€傚洖褰?`directions_progress_while_other_delivery_is_paused` 瑕嗙洊鍙屽悜鎺ㄨ繘锛岀湡瀹為┍鍔ㄥ弻鍚戣礋杞藉緟楠屻€傛闈?UDP 韬唤鏌ヨ澶辫触缁х画鍒よ矾锛屾帶鍒堕潰杩涚▼閫氶厤绗﹁鐩栨湭鐭ュ拰宸茬煡杩涚▼锛屾祴璇?`wildcard_matches_known_and_unknown_processes`銆傚叧閿槦鍒楀厓绱犱娇鐢ㄥ叿鍚嶅瓧娈碉紝涓婅鍒よ矾鍜屼笅琛屾仮澶嶅垎鏀垎鍒彲璇汇€?涓嬭绾跨▼鍒涘缓鍚庡彂甯冨氨缁紝閫€鍑?join 鍚庢挙瑙勫垯銆備笅琛屾寜瀹為檯鍥炴敞璺緞鍘熷瓙璁℃暟锛屽洖褰?downlink_records_each_successful_udp_path 瑕嗙洊 UDP 涓夋潯璺緞鍜屽け璐ヨ鏁般€俁elease 鍥炵幆娴嬮噺宸插畬鎴愶紱鍥哄畾 CPU銆?6 杞氦鏇垮鐓т腑锛屾櫘閫?UDP 鍜?TCP 鍥炵幆涓綅鑰楁椂涓嬮檷锛孌NS 绋虫€佹壒娆?P99 浠?1347 ns/鍖呭崌鑷?1440 ns/鍖咃紝鎬ц兘淇濇寔寰呴獙銆俒鏀跺彂鍏ュ彛](current-design.md#鏀跺彂璺緞浠ｇ爜瀹￠槄)
 
-## 1. 当前状态
+- [ ] 娓告垙涓庡尯鏈嶉€夋嫨鎺у埗闈㈣鍒欏揩鐓с€侷Pv4 UDP銆丏NS銆乀CP 鏂版祦鎸夊疄闄呰繘绋嬪悕鍖归厤锛岃嚜鍔ㄥ寲瑕嗙洊 Steam銆丆S2銆佽緟鍔╄繘绋嬪強涓嶉檺杩涚▼鐨勮鍒欍€俒2026-12-22 鑱旇皟璁板綍涓庨棶棰樺鐞哴(2026-12-22-sdk-integration.md)璁板綍浜嗙湡瀹為┍鍔ㄤ笅鐨勫唴缃戞祴璇曞強鍏綉 `rygd33` 鍙屽崗璁洖鏄俱€傚叕缃?`testgame/hk` 鍜?`cs2/hk` 鍧囬獙璇佷簡鐭椂杞彂锛孋S2 浣跨敤鍚屽悕娴嬭瘯杩涚▼銆傜湡瀹炴父鎴忓杩涚▼銆佺嚎涓?DNS 瑙勫垯鍙婃寔缁礋杞戒粛寰呴獙鏀躲€?
+- [ ] NFAPI 鏀跺彂鍏ュ彛宸叉媶鍒嗭紝鍏变韩璇婚攣淇濇姢绔偣瀹炰緥涓庝細璇濓紝璇诲啓鍐茬獊鐢卞洖璋冭鏁版嫆缁濄€傚苟鍙戞祴璇曡鐩栧弻璇诲拰鎸佸啓閿佹椂鐨勪袱涓柟鍚戙€傞┍鍔?DNS 涓嬭闃熷垪鐙珛瀹圭撼 128 涓姤鏂囥€傛闈㈢鍥炴姇鍓嶆洿鏂版槧灏勶紝鏂版祦鎸変細璇濈紦瀛樺尮閰嶅煙鍚嶃€傛祴璇曡鐩栭槦鍒楅ケ鍜岄殧绂汇€佺鐐规崲浠ｃ€乀TL 涓洪浂鍙婄紦瀛樺閲忔窐姹般€傜湡瀹為┍鍔ㄨ礋杞戒笌浜哄伐瀹℃煡寰呴獙銆?
+- [ ] [缁熶竴 SDK 鏋勫缓杈撳叆](current-design.md#sdk-鏋勫缓杈撳叆)銆備富绋嬪簭鍜岄殧绂诲す鍏风粺涓€浣跨敤 `vpn-config/vpn-keys/udp32.bin`锛屽彇娑?Base64 鏋勫缓渚濊禆涓庝腑闂村瘑閽ユ枃浠躲€傛祴璇?`embeds_only_the_provisioned_udp_key_and_rebuilds_on_rotation` 瑕嗙洊缂哄け銆?/31/32/33 瀛楄妭銆佸疄闄呭埗鍝佸拰鎹㈤挜閲嶅缓銆傛崲鐗堝悗鐨勭湡瀹炶妭鐐硅仈璋冧笌闈炰綔鑰呭鏌ュ緟楠屻€?
+- [ ] 鍙栨秷妗岄潰 UDP 闈欐€佺洰鐨勫湴鍧€杩囨护锛岀敱 SDK 浣跨敤鎺у埗闈㈡父鎴忚鍒欏垽璺€傚凡瀹炵幇鍏ㄨ繘绋?IPv4 UDP 鎹曡幏鍙婃棫閰嶇疆鍏煎銆傝嚜鍔ㄥ寲瑕嗙洊妗岄潰瑙勫垯椤哄簭鍜岄€氶厤鑼冨洿銆丏NS 璁板綍杩囨湡鍙婇厤缃姞杞姐€傚叏鏈鸿礋杞戒笌椹卞姩瀹炴祴寰呴獙鏀躲€俒璁捐涓庨獙鏀禲(current-design.md#鍙栨秷妗岄潰瀹㈡埛绔殑-udp-闈欐€佺洰鐨勫湴鍧€杩囨护)
 
-- [x] [P0] PRJ-001：项目已关联远端仓库 `git@github.com:tjyx111/simple-vpn-client.git`。
-- [x] [P0] PRJ-002：已完成第一轮参考实现调研、架构拆分、实施优先级和测试策略记录。
-- [x] [P0] PRJ-005：已基于 `gxsdn2`、`xacc-route-sdk2` 及其团队规范整理根级全局门禁 `AGENTS.md`；测试：文档链接、UTF-8、唯一状态台账和 `git diff --check`。
-- [x] [P0] S0-001：已安装并固定 Rust 1.97.1 MSVC x64 工具链，建立无 VPN 业务逻辑的最小 Cargo workspace、自动化测试骨架和 Windows CI；测试：`scripts/verify.ps1` 一键执行文档、自动化脚本自测、fmt、Release Clippy、Release test 和 Release build。
-- [x] [P0] PRJ-003：已建立 Cargo workspace、锁定依赖、格式检查、Clippy、测试和 Windows Release 构建门禁；测试：本地与 GitHub Actions 共用 `scripts/verify.ps1`，本地全量验证通过。
-- [ ] [P0] DESIGN-001：逐功能实施前确认相关需求、8 字节协议、NetFilter ABI、失败策略和容量；现有内容仅为后续设计草案，不属于 S0。测试：`scripts/verify-design-freeze.ps1` 独立验证候选协议向量、ABI 布局/哈希和容量矩阵。
-- [ ] [P0] PRJ-004：完成需求、兼容边界、失败策略和首版范围确认后开始生产实现。
-
-当前仓库尚无 VPN 生产代码。S0 的 Rust 环境和自动化测试基础已经完成；[后续设计草案](design-freeze-draft.md) 中的 MTU、容量、严格 decoder 和失败策略均未冻结，将按用户要求随各功能阶段逐项确认。
-
-跨 session 恢复研发和学习上下文时，先阅读 [新 Session 研发与学习交接](session-handoff.md)；该文档不替代本文件的唯一功能状态台账。
-
-## 2. 需求与参考基线
-
-### 2.1 已知需求
-
-1. 使用 Rust 实现。
-2. 功能和数据面行为参考 `D:\code\xunlei\xacc-route-sdk2`。
-3. VPN 线协议使用 `D:\code\lbsprivate\client-cpp` 中的 8 字节 legacy VPN header。
-4. Windows 流量捕获使用 NetFilter SDK demo 驱动。
-5. 每个功能必须有自动化测试；真实驱动、签名和外部服务验收不能替代自动化测试。
-6. 首个版本按用户要求逐阶段实现；S0 仅完成 Rust 环境安装和自动化测试准备，不冻结后续产品行为。
-
-### 2.2 本次调研固定的参考版本
-
-| 参考对象 | 基线 | 用途 |
+> 鏈枃浠舵槸鏈」鐩敮涓€鐨勫姛鑳界姸鎬佸彴璐︺€傛柊澧炪€佸畬鎴愩€佽皟鏁淬€佸簾寮冨姛鑳芥椂锛屽繀椤诲湪鍚屼竴鎻愪氦涓洿鏂版湰鏂囦欢銆?>
+> 鍙湁鐢熶骇瀹炵幇銆佸搴旇嚜鍔ㄥ寲娴嬭瘯鍜岄€傜敤楠屾敹鍏ㄩ儴瀹屾垚鍚庯紝鍔熻兘鎵嶅彲鐢?`[ ]` 鏀逛负 `[x]`銆傚弬鑰冮」鐩凡缁忓畬鎴愪笉浠ｈ〃鏈」鐩凡缁忓畬鎴愩€?
+## 1. 褰撳墠鐘舵€?
+- [x] [P0] PRJ-001锛氶」鐩凡鍏宠仈杩滅浠撳簱 `git@github.com:tjyx111/client-rust.git`銆?- [x] [P0] PRJ-002锛氬凡瀹屾垚绗竴杞弬鑰冨疄鐜拌皟鐮斻€佹灦鏋勬媶鍒嗐€佸疄鏂戒紭鍏堢骇鍜屾祴璇曠瓥鐣ヨ褰曘€?- [x] [P0] PRJ-005锛氬凡鍩轰簬 `gxsdn2`銆乣xacc-route-sdk2` 鍙婂叾鍥㈤槦瑙勮寖鏁寸悊鏍圭骇鍏ㄥ眬闂ㄧ `AGENTS.md`锛涙祴璇曪細鏂囨。閾炬帴銆乁TF-8銆佸敮涓€鐘舵€佸彴璐﹀拰 `git diff --check`銆?- [x] [P0] S0-001锛氬凡瀹夎骞跺浐瀹?Rust 1.97.1 MSVC x64 宸ュ叿閾撅紝寤虹珛鏃?VPN 涓氬姟閫昏緫鐨勬渶灏?Cargo workspace銆佽嚜鍔ㄥ寲娴嬭瘯楠ㄦ灦鍜?Windows CI锛涙祴璇曪細`scripts/verify.ps1` 涓€閿墽琛屾枃妗ｃ€佽嚜鍔ㄥ寲鑴氭湰鑷祴銆乫mt銆丷elease Clippy銆丷elease test 鍜?Release build銆?- [x] [P0] PRJ-003锛氬凡寤虹珛 Cargo workspace銆侀攣瀹氫緷璧栥€佹牸寮忔鏌ャ€丆lippy銆佹祴璇曞拰 Windows Release 鏋勫缓闂ㄧ锛涙祴璇曪細鏈湴涓?GitHub Actions 鍏辩敤 `scripts/verify.ps1`锛屾湰鍦板叏閲忛獙璇侀€氳繃銆?- [ ] [P0] DESIGN-001锛氶€愬姛鑳藉疄鏂藉墠纭鐩稿叧闇€姹傘€? 瀛楄妭鍗忚銆丯etFilter ABI銆佸け璐ョ瓥鐣ュ拰瀹归噺銆傛祴璇曪細`scripts/verify-design-freeze.ps1` 鐙珛楠岃瘉鍊欓€夊崗璁悜閲忋€丄BI 甯冨眬/鍝堝笇鍜屽閲忕煩闃点€?- [ ] [P0] PRJ-004锛氬畬鎴愰渶姹傘€佸吋瀹硅竟鐣屻€佸け璐ョ瓥鐣ュ拰棣栫増鑼冨洿纭鍚庡紑濮嬬敓浜у疄鐜般€?
+褰撳墠瀹炵幇瑙乕Windows x64 SDK 璁捐](current-design.md)锛屾墽琛岄棬绂佽 [AGENTS.md](../AGENTS.md)銆?
+## 2. 闇€姹備笌鍙傝€冨熀绾?
+### 2.1 宸茬煡闇€姹?
+1. 浣跨敤 Rust 瀹炵幇銆?2. 鍔熻兘鍜屾暟鎹潰琛屼负鍙傝€?`D:\code\xunlei\xacc-route-sdk2`銆?3. VPN 绾垮崗璁娇鐢?`D:\code\lbsprivate\client-cpp` 涓殑 8 瀛楄妭 legacy VPN header銆?4. Windows 娴侀噺鎹曡幏浣跨敤 NetFilter SDK demo 椹卞姩銆?5. 姣忎釜鍔熻兘蹇呴』鏈夎嚜鍔ㄥ寲娴嬭瘯锛涚湡瀹為┍鍔ㄣ€佺鍚嶅拰澶栭儴鏈嶅姟楠屾敹涓嶈兘鏇夸唬鑷姩鍖栨祴璇曘€?6. 棣栦釜鐗堟湰鎸夌敤鎴疯姹傞€愰樁娈靛疄鐜帮紱S0 浠呭畬鎴?Rust 鐜瀹夎鍜岃嚜鍔ㄥ寲娴嬭瘯鍑嗗锛屼笉鍐荤粨鍚庣画浜у搧琛屼负銆?
+### 2.2 鏈璋冪爺鍥哄畾鐨勫弬鑰冪増鏈?
+| 鍙傝€冨璞?| 鍩虹嚎 | 鐢ㄩ€?|
 | --- | --- | --- |
-| `gxsdn2` | Git `2a850580ac1babd5031bd0d0779a42be3d4d61ce` | 单一功能台账、CI 等价验证、数据面热路径约束、提交/推送/Tag 门禁 |
-| `xacc-route-sdk2` | Git `8232fb5d2ae2b2940128b981a056271598bf9e26` | 分层架构、策略、生命周期、Flow/Netstack、Windows NFAPI、完整功能台账 |
-| `xacc-route-sdk2` 团队规范 | Git `67c949ef3bcaf69824d896d07dbd8360c289e139` | 需求与设计确认、人机职责、独立授权、审查、Tag 制品、灰度与回滚 |
-| `client-cpp` | Git `b7e5427b877f0bddff7bf0c67a0912493ed206fd` 加调研时工作区内容 | 8 字节协议、NetFilter demo API、TCP/UDP/ICMP V1 设计 |
-| NetFilter SDK | `nfsdk-demo-1.7.6.4` WFP C API x64 | 驱动、`nfapi.dll`、`nfapi.h`、回调与 post/injection API |
+| `gxsdn2` | Git `2a850580ac1babd5031bd0d0779a42be3d4d61ce` | 鍗曚竴鍔熻兘鍙拌处銆丆I 绛変环楠岃瘉銆佹暟鎹潰鐑矾寰勭害鏉熴€佹彁浜?鎺ㄩ€?Tag 闂ㄧ |
+| `xacc-route-sdk2` | Git `8232fb5d2ae2b2940128b981a056271598bf9e26` | 鍒嗗眰鏋舵瀯銆佺瓥鐣ャ€佺敓鍛藉懆鏈熴€丗low/Netstack銆乄indows NFAPI銆佸畬鏁村姛鑳藉彴璐?|
+| `xacc-route-sdk2` 鍥㈤槦瑙勮寖 | Git `67c949ef3bcaf69824d896d07dbd8360c289e139` | 闇€姹備笌璁捐纭銆佷汉鏈鸿亴璐ｃ€佺嫭绔嬫巿鏉冦€佸鏌ャ€乀ag 鍒跺搧銆佺伆搴︿笌鍥炴粴 |
+| `client-cpp` | Git `b7e5427b877f0bddff7bf0c67a0912493ed206fd` 鍔犺皟鐮旀椂宸ヤ綔鍖哄唴瀹?| 8 瀛楄妭鍗忚銆丯etFilter demo API銆乀CP/UDP/ICMP V1 璁捐 |
+| NetFilter SDK | `nfsdk-demo-1.7.6.4` WFP C API x64 | 椹卞姩銆乣nfapi.dll`銆乣nfapi.h`銆佸洖璋冧笌 post/injection API |
 
-`client-cpp` 调研时存在未提交和未跟踪文件，因此实现前必须把采用的协议黄金样本、ABI 头文件版本和行为决策复制为本仓库内的可复现测试 fixture，不能长期依赖外部脏工作区。
+`client-cpp` 璋冪爺鏃跺瓨鍦ㄦ湭鎻愪氦鍜屾湭璺熻釜鏂囦欢锛屽洜姝ゅ疄鐜板墠蹇呴』鎶婇噰鐢ㄧ殑鍗忚榛勯噾鏍锋湰銆丄BI 澶存枃浠剁増鏈拰琛屼负鍐崇瓥澶嶅埗涓烘湰浠撳簱鍐呯殑鍙鐜版祴璇?fixture锛屼笉鑳介暱鏈熶緷璧栧閮ㄨ剰宸ヤ綔鍖恒€?
+### 2.4 鍏ㄥ眬闂ㄧ瀛︿範缁撹
 
-### 2.4 全局门禁学习结论
+鏍圭骇 [AGENTS.md](../AGENTS.md) 鏄湰浠撳簱閲嶆柊鏁寸悊鍚庣殑鍏ㄥ眬闂ㄧ锛屽綋鍓嶈鍐充负锛?
+1. 鏈枃浠剁户缁綔涓哄敮涓€鍔熻兘鐘舵€佸彴璐︼紝涓嶅璁?`feature.md` 鎴?`todo.md`銆?2. 鐢熶骇瀹炵幇蹇呴』缁忚繃闇€姹備笌璁捐鏄庣‘纭锛涘疄鐜般€乧ommit銆乸ush銆乀ag銆佸彂甯冨拰鍥炴粴鍒嗗埆鎺堟潈銆?3. 鏁版嵁闈㈤€愬寘璺緞蹇呴』鏈夌晫銆侀潪闃诲銆佹棤澶栭儴 I/O锛涙墍鏈?queue銆佺紦瀛樸€乫low銆乻ession銆乸acket bytes 鍜屾瘡杞伐浣滈噺鏈夌‖涓婇檺銆?4. 鐢熶骇閿欒涓嶅緱闈欓粯鍚炴帀锛涜繛鎺ュ湪棣栨鍙兘澶辫触鎿嶄綔鍓嶅缓妗ｅ苟淇濈暀棣栦釜澶辫触鍘熷洜銆?5. 姣忎釜鍔熻兘蹇呴』鍏峰姝ｅ父銆佽竟鐣屽拰澶辫触璺緞鑷姩鍖栨祴璇曪紝娴嬭瘯閫氳繃涓嶆浛浠?Release 鏋勫缓閫氳繃銆?6. 褰撳墠鎵瑰噯 Git 韬唤鏄?`libenshuai <tjyx111@gmail.com>`锛岃繖鏄涓や釜杩呴浄鍐呴儴鍙傝€冧粨搴撹韩浠借鍒欑殑椤圭洰绾ч€傞厤銆?7. 褰撳墠浠嶅浜庤璁″緟纭闃舵锛汸0 宸ュ叿閾惧拰楠岃瘉鑴氭湰寤虹珛鍓嶏紝鍙兘鎶ュ憡鏂囨。闂ㄧ缁撴灉銆?8. 鏂板绠€鍖栭棬绂侊細鏋佽嚧閫昏緫绠€鍖栵紱绂佹鍔熻兘浠ュ鐨勫皝瑁?鎶借薄锛涗唬鐮侀€昏緫涓€鐩簡鐒讹紱Rust 娉ㄩ噴浣跨敤涓枃锛涚函鏁版嵁杞崲鍙敤绠€鍗曞嚱鏁板紡锛涢伩鍏嶇粨鏋勪綋锛岄櫎闈炴墍鏈夋潈/RAII銆佸閮?ABI 鎴栨祴璇曟浛韬己鍒堕渶瑕併€?9. 姣忚疆浠ｇ爜閫氳繃鑷姩鍖栨祴璇曞悗鍋滄缂栫爜銆侫I 鍏堜粠鍑芥暟鍏ュ彛璁茶В骞舵彁渚?PNG 璋冪敤鍥撅紝鐢ㄦ埛璇诲畬鍚庡啀澶嶇洏鎵ц閫昏緫銆傚鐩樺畬鎴愬苟鏀跺埌鏄庣‘鐨勨€滅户缁墽琛屸€濆悗杩涘叆涓嬩竴杞€?10. 鐢ㄦ埛鏄啛缁冪殑 Go/C++ 绋嬪簭鍛橈紝鎿呴暱 Linux 缃戠粶缂栫▼锛涚姝㈠熀纭€璇硶/API 娴嬭瘯棰橈紝鍙璁洪」鐩壒瀹氱殑鎵ц閫昏緫銆佹墍鏈夋潈銆佸苟鍙戙€丄BI銆佸け璐ョ瓥鐣ュ拰璁捐鍙栬垗銆?11. 椹卞姩瀹夎瀹屾垚鍜屾竻鐞嗗畬鎴愬悗蹇呴』杈撳嚭鏈夌晫娓呭崟锛岄€愰」璁板綍 expected vs actual 鍜屾墍鏈夐鏈熶箣澶栫殑椹卞姩銆佹湇鍔°€佹枃浠躲€佽矾寰勩€佺姸鎬佷笌澶辫触锛涙竻鍗曞け璐ヤ笉寰楁敼鍙樹富娴佺▼锛屼絾蹇呴』鍙銆?12. 椤圭洰瀹氫綅涓?Windows x64 Rust SDK锛涘綋鍓?`crates/app/client` 缁х画浣滀负寮€鍙戦獙璇?harness锛屾湭鑾峰崟鐙‘璁ゅ墠涓嶉噸鏋勪负搴?crate锛涜瀹氫綅涓嶆敼鍙樺綋鍓嶉棬绂併€?
+### 2.3 8 瀛楄妭 VPN 鍗忚鍩虹嚎
 
-根级 [AGENTS.md](../AGENTS.md) 是本仓库重新整理后的全局门禁，当前裁决为：
-
-1. 本文件继续作为唯一功能状态台账，不增设 `feature.md` 或 `todo.md`。
-2. 生产实现必须经过需求与设计明确确认；实现、commit、push、Tag、发布和回滚分别授权。
-3. 数据面逐包路径必须有界、非阻塞、无外部 I/O；所有 queue、缓存、flow、session、packet bytes 和每轮工作量有硬上限。
-4. 生产错误不得静默吞掉；连接在首次可能失败操作前建档并保留首个失败原因。
-5. 每个功能必须具备正常、边界和失败路径自动化测试，测试通过不替代 Release 构建通过。
-6. 当前批准 Git 身份是 `libenshuai <tjyx111@gmail.com>`，这是对两个迅雷内部参考仓库身份规则的项目级适配。
-7. 当前仍处于设计待确认阶段；P0 工具链和验证脚本建立前，只能报告文档门禁结果。
-8. 新增简化门禁：极致逻辑简化；禁止功能以外的封装/抽象；代码逻辑一目了然；Rust 注释使用中文；纯数据转换可用简单函数式；避免结构体，除非所有权/RAII、外部 ABI 或测试替身强制需要。
-9. 每轮编码完成后立即停止，AI 必须显式请用户描述新增代码的项目特定执行逻辑，不得跳过；只有用户明确说“继续执行”后才能进入下一轮。
-10. 用户是熟练的 Go/C++ 程序员，擅长 Linux 网络编程；禁止基础语法/API 测试题，只讨论项目特定的执行逻辑、所有权、并发、ABI、失败策略和设计取舍。
-11. 驱动安装完成和清理完成后必须输出有界清单，逐项记录 expected vs actual 和所有预期之外的驱动、服务、文件、路径、状态与失败；清单失败不得改变主流程，但必须可见。
-12. 项目定位为 Windows x64 Rust SDK；当前 `crates/app/client` 继续作为开发验证 harness，未获单独确认前不重构为库 crate；该定位不改变当前门禁。
-
-### 2.3 8 字节 VPN 协议基线
-
-多字节字段使用大端序：
-
-| Offset | Size | 字段 | 语义 |
+澶氬瓧鑺傚瓧娈典娇鐢ㄥぇ绔簭锛?
+| Offset | Size | 瀛楁 | 璇箟 |
 | ---: | ---: | --- | --- |
-| 0 | 1 | `first_byte` | 高 4 位必须为 `0x9`；发送方规范值 `0x90` |
-| 1 | 1 | `next_protocol` | `0x01` 表示完整 IPv4 包 |
-| 2 | 2 | `flags` | 当前发送为 0；接收和返回路径保留未知值 |
-| 4 | 4 | `session_id` | 32 位 session；配置 `next_node_id` 时低 16 位保存节点 ID |
-| 8 | N | `inner_ipv4` | 一个完整 IPv4 包 |
+| 0 | 1 | `first_byte` | 楂?4 浣嶅繀椤讳负 `0x9`锛涘彂閫佹柟瑙勮寖鍊?`0x90` |
+| 1 | 1 | `next_protocol` | `0x01` 琛ㄧず瀹屾暣 IPv4 鍖?|
+| 2 | 2 | `flags` | 褰撳墠鍙戦€佷负 0锛涙帴鏀跺拰杩斿洖璺緞淇濈暀鏈煡鍊?|
+| 4 | 4 | `session_id` | 32 浣?session锛涢厤缃?`next_node_id` 鏃朵綆 16 浣嶄繚瀛樿妭鐐?ID |
+| 8 | N | `inner_ipv4` | 涓€涓畬鏁?IPv4 鍖?|
 
-发送格式：
+鍙戦€佹牸寮忥細
 
 ```text
 outer UDP payload = legacy_vpn_header || complete_inner_ipv4_packet
 ```
 
-协议实现必须满足：
+鍗忚瀹炵幇蹇呴』婊¤冻锛?
+- 涓ユ牸妫€鏌?magic銆乶ext protocol銆両Pv4 version銆両HL銆乼otal length 鍜?MTU銆?- 缂栫爜涓嶅緱鐩存帴鍙戦€?Rust 鍘熺敓 struct 鍐呭瓨甯冨眬銆?- 瑙ｇ爜鍚庣殑 payload 鍙互闆舵嫹璐濆€熺敤杈撳叆锛屼絾璺ㄥ紓姝ヨ竟鐣屽墠蹇呴』杞Щ鍒版湁鎵€鏈夋潈鐨?`PacketBuffer`銆?- 鍥炵▼闇€瑕佷繚鐣欐敹鍒扮殑绮剧‘ 8 瀛楄妭 header锛屼笉寰楅噸寤哄悗涓㈠け鏈煡 flags 鎴栦綆 nibble銆?- 棣栫増涓嶅湪璇?header 涓柊澧炵増鏈€侀暱搴︺€佸姞瀵嗐€佸簭鍙锋垨闃查噸鏀惧瓧娈点€?
+褰撳墠 C++ inline codec 瀵?IPv4 IHL/total length 鐨勬鏌ュ急浜庡崗璁璁℃枃妗ｃ€傛湰椤圭洰鏆傛寜鈥滅嚎鏍煎紡鍏煎銆佽В鏋愪弗鏍尖€濊鍒掞紱瀹炵幇鍓嶅繀椤绘妸杩欎竴鐐圭‘璁や负鍏煎鍐崇瓥銆?
+## 3. 棣栫増鑼冨洿鍜岄潪鐩爣
 
-- 严格检查 magic、next protocol、IPv4 version、IHL、total length 和 MTU。
-- 编码不得直接发送 Rust 原生 struct 内存布局。
-- 解码后的 payload 可以零拷贝借用输入，但跨异步边界前必须转移到有所有权的 `PacketBuffer`。
-- 回程需要保留收到的精确 8 字节 header，不得重建后丢失未知 flags 或低 nibble。
-- 首版不在该 header 中新增版本、长度、加密、序号或防重放字段。
+### 3.1 寤鸿棣栫増鑼冨洿
 
-当前 C++ inline codec 对 IPv4 IHL/total length 的检查弱于协议设计文档。本项目暂按“线格式兼容、解析严格”规划；实现前必须把这一点确认为兼容决策。
+- Windows 10/11 x64銆?- IPv4 TCP銆乁DP銆両CMP 鍩虹浠ｇ悊銆?- 鏄庣‘杩涚▼瑙勫垯闂ㄧ锛涙病鏈夎繘绋嬭韩浠芥垨瑙勫垯鏈懡涓椂寮哄埗鐩磋繛銆?- Direct銆丅lock銆丳roxy 涓夌鍩虹鍔ㄤ綔鍜岃繛鎺ョ骇鍔ㄤ綔閿佸畾銆?- NetFilter SDK demo 椹卞姩鐨勫畨瑁?鍒濆鍖栥€佸洖璋冦€乿erdict 鍜屽洖鐏屻€?- UDP 鎵胯浇鐨?8 瀛楄妭 legacy VPN tunnel銆?- 鏈湴 TCP 鏀跺彛鍜?Rust 鐢ㄦ埛鎬?TCP/IP 鏍堛€?- 鏈夌晫杩炴帴鐘舵€併€佹寚鏍囥€佹棩蹇椼€佺‘瀹氭€у惎鍔?鍋滄銆?
+### 3.2 棣栫増闈炵洰鏍囷紝浣嗕繚鐣欏湪鍚庣画鍙拌处
 
-## 3. 首版范围和非目标
+- IPv6銆丠appy Eyeballs 鍜?IPv6 Fake-IP銆?- HTTP forward proxy銆丠TTPS MITM銆丆DN銆?- SOCKS5銆並CP/FEC銆佸閾捐矾鍜屾櫤鑳藉弻閫氶亾銆?- Android銆乮OS銆乵acOS PCAP/UTUN銆丩inux銆?- 鐢熶骇椹卞姩鎺堟潈銆佸井杞敓浜х鍚嶅拰鑷姩鏇存柊銆?
+## 6. 瀹炴柦闃舵涓庝紭鍏堢骇
 
-### 3.1 建议首版范围
-
-- Windows 10/11 x64。
-- IPv4 TCP、UDP、ICMP 基础代理。
-- 明确进程规则门禁；没有进程身份或规则未命中时强制直连。
-- Direct、Block、Proxy 三种基础动作和连接级动作锁定。
-- NetFilter SDK demo 驱动的安装/初始化、回调、verdict 和回灌。
-- UDP 承载的 8 字节 legacy VPN tunnel。
-- 本地 TCP 收口和 Rust 用户态 TCP/IP 栈。
-- 有界连接状态、指标、日志、确定性启动/停止。
-
-### 3.2 首版非目标，但保留在后续台账
-
-- IPv6、Happy Eyeballs 和 IPv6 Fake-IP。
-- HTTP forward proxy、HTTPS MITM、CDN。
-- SOCKS5、KCP/FEC、多链路和智能双通道。
-- Android、iOS、macOS PCAP/UTUN、Linux。
-- 生产驱动授权、微软生产签名和自动更新。
-
-## 4. 目标架构与所有权
-
-```text
-crates/
-|-- foundation/
-|   |-- core/                 # 公共错误、配置、类型、取消与 generation
-|   `-- executor/             # ControlPlaneRuntime / DataPlaneRuntime
-|-- observability/
-|   |-- traffic-stats/        # 有界连接与流量统计
-|   `-- diagnostics/          # 指标、日志、问题诊断包
-|-- domain/
-|   |-- config/               # 配置 DTO 和校验
-|   `-- policy/               # 纯规则与动作语义
-|-- filter/
-|   |-- core/                 # 平台无关事件、decision、flow guard
-|   `-- nfapi/                # Windows NFAPI ABI、callback、verdict、injection
-|-- dataplane/
-|   |-- packet/               # PacketBuffer、pool、IPv4/UDP/ICMP codec
-|   |-- flow/                 # flow identity、binding、generation fence
-|   |-- netstack/             # smoltcp TCP、UDP return、fragment/NAT
-|   |-- tunnel/               # 8 字节协议和 UDP transport
-|   |-- proxy/                # 后续 SOCKS5 等 stream proxy
-|   `-- localserver/          # TCP 本地收口与 relay
-|-- platform/
-|   `-- windows/              # 服务、驱动资产、路由、进程查询、组合适配
-`-- app/
-    `-- client/               # 配置加载、组合根、启动停止和 CLI/service
-```
-
-所有权规则：
-
-1. 组合根只创建一个控制面 Tokio runtime 和一个数据面 Tokio runtime；子模块不得创建私有 runtime 或原生工作线程。
-2. NFAPI callback 线程属于外部 SDK。callback 必须短小、非阻塞，只允许同步快速判定或向有界队列 `try_send`。
-3. callback 提供的 buffer 生命周期只覆盖本次调用。需要异步代理时，返回 callback 前必须复制到池化的 owned buffer。
-4. 高频可变状态由 actor 或固定分片单 owner 持有；禁止每包全表扫描和共享粗粒度锁。
-5. 所有 queue、packet bytes、pending flow、session、缓存和每轮处理量都有硬上限及 Full/Closed 指标。
-6. flow 首次决定后粘性绑定 target、policy revision 和 runtime generation；旧代结果与回包必须拒绝。
-7. handle 只提供提交或查询能力；owner 独占 stop、drain、join 和资源释放责任。
-
-## 5. 核心数据流
-
-### 5.1 启动和停止
-
-```text
-load + validate config
-  -> create control/data runtimes
-  -> prepare packet pool, policy snapshot and tunnel
-  -> start local TCP server
-  -> register/start driver and nfapi
-  -> install self-process allow rule and TCP/UDP/ICMP rules
-  -> wait all children Ready
-  -> publish Running and admit traffic
-```
-
-停止按严格反序执行：停止新准入、停止过滤、等待 callback 静止、drain 数据面、关闭 tunnel/localserver、join 所有任务、最后销毁两个 runtime。启动任一步失败都必须回滚已经成功的前序资源，并保留首个具体错误。
-
-### 5.2 TCP
-
-```text
-tcpConnectRequest
-  -> process guard + policy
-  -> Direct: allow original
-  -> Block: block original
-  -> Proxy: create session and rewrite to local listener
-  -> localserver accepts by source port/session identity
-  -> smoltcp converts byte stream to complete IPv4/TCP packets
-  -> legacy VPN tunnel
-  -> downlink packet -> smoltcp -> local stream -> application
-```
-
-TCP 决策在连接期间锁定。必须处理 SYN、重传、半关闭、FIN、RST、连接超时、发送缓冲背压和隧道失败；ordered bytes 不能因队列 Full 静默丢弃。
-
-### 5.3 UDP
-
-NetFilter 的 `udpCreated` 表示驱动第一次观察到 endpoint，不等同于应用刚调用 `socket()`。常见上行顺序为 `udpCreated -> udpSend -> udpClosed`，`udpCreated` 时本地端点可能仍为 `0.0.0.0:0`。
-
-```text
-udpCreated: 保存 endpoint id、PID、进程路径和当前 local
-udpSend:
-  -> nf_getUDPConnInfo 刷新 local
-  -> process guard + flow/session decision cache
-  -> Direct: nf_udpPostSend，且只调用一次
-  -> Block: drop，记录稳定原因
-  -> Proxy: copy options + payload into owned storage
-            build complete IPv4/UDP packet + checksum
-            send through legacy VPN tunnel
-downlink:
-  -> strict decapsulation
-  -> lookup exact generation + flow/session
-  -> extract UDP payload
-  -> nf_udpPostReceive(endpoint id, remote, payload, saved options)
-```
-
-代理已消费的原始 datagram 绝不能再次 post。未知 session、旧 generation 或无精确回程路由的包必须丢弃，不能猜测最近 endpoint。
-
-### 5.4 DNS
-
-首版可把 DNS 当普通 UDP/TCP 流量。完整兼容阶段增加 transaction 级 DNS 状态：解析 question，按 domain/process 决策，Direct 原样 post，Block 生成明确空响应，Proxy 改写到代理 DNS upstream，并使用 endpoint、resolver、transaction id、domain 和 qtype 关联响应。缓存必须有 TTL、容量和 generation 隔离。
-
-### 5.5 ICMP
-
-```text
-ipSend complete IPv4/ICMP packet
-  -> 获取或确认进程归属
-  -> Direct / Block / Proxy
-  -> Proxy 原包进入 tunnel
-downlink -> exact session -> nf_ipPostReceive
-```
-
-NFAPI IP packet callback 的可靠进程归属仍是阻塞设计问题。若不能证明来源命中明确进程规则，必须直连。不得仅因为安装过某个进程过滤规则，就把无法归属的 ICMP 包推断为该进程。
-
-### 5.6 资源失败策略
-
-- 未消费原包前：普通 Proxy 的准入失败可按已确认策略 fail-open 直连；`must_proxy` 必须 drop/fail-closed。
-- 已消费原包后：隧道、队列或回程失败不得再回退原始路径，避免重复发送和乱序。
-- flow/session 范围错误终止该连接；generation/共享状态损坏终止整代。
-- 所有失败先发布有界、机器可读的 reason/counter，再执行 drop、fallback 或关闭。
-
-## 6. 实施阶段与优先级
-
-| 阶段 | 优先级 | 交付目标 | 阶段出口 |
+| 闃舵 | 浼樺厛绾?| 浜や粯鐩爣 | 闃舵鍑哄彛 |
 | --- | --- | --- | --- |
-| S0 | P0 | Rust 1.97.1 MSVC x64、最小 Cargo workspace、自动化测试与 Windows CI | `scripts/verify.ps1` 本地全通过；CI 使用同一入口 |
-| S1 | P0 | 只确认第一个纵向切片所需的范围、协议/ABI、失败/容量和最小共享架构 | 用户确认该切片设计；相关 golden fixture 可复现 |
-| S2 | P0 | PacketBuffer/pool、IPv4、8 字节 codec | codec golden、property/fuzz、池与 MTU 测试通过 |
-| S3 | P0 | Driver trait、Fake NFAPI、真实 DLL backend 和生命周期 | ABI probe、callback、verdict、故障回滚测试通过 |
-| S4 | P0 | 规则、process guard、flow/session、generation | 并发、容量、锁定、过期结果测试通过 |
-| S5 | P0 | UDP tunnel 和本地 fake VPN peer | 不依赖公网的双向协议集成测试通过 |
-| S6 | P0 | UDP 完整竖切及真实 demo driver smoke | Mock E2E 全自动；VM 驱动 smoke 可重复 |
-| S7 | P1 | TCP localserver + smoltcp 完整竖切 | TCP 状态、背压、关闭、回程自动测试通过 |
-| S8 | P1 | ICMP，或在进程归属不可解时保持显式 Direct | 归属与无泄漏自动测试通过 |
-| S9 | P1 | 控制面、IPC、节点、DNS、观测完整化 | 合约、故障注入和本地 E2E 通过 |
-| S10 | P2 | SOCKS5/KCP/HTTP/CDN、跨平台和生产交付 | 性能、soak、真实平台矩阵和回滚演练通过 |
+| S0 | P0 | Rust 1.97.1 MSVC x64銆佹渶灏?Cargo workspace銆佽嚜鍔ㄥ寲娴嬭瘯涓?Windows CI | `scripts/verify.ps1` 鏈湴鍏ㄩ€氳繃锛汣I 浣跨敤鍚屼竴鍏ュ彛 |
+| S1 | P0 | 鍙‘璁ょ涓€涓旱鍚戝垏鐗囨墍闇€鐨勮寖鍥淬€佸崗璁?ABI銆佸け璐?瀹归噺鍜屾渶灏忓叡浜灦鏋?| 鐢ㄦ埛纭璇ュ垏鐗囪璁★紱鐩稿叧 golden fixture 鍙鐜?|
+| S2 | P0 | PacketBuffer/pool銆両Pv4銆? 瀛楄妭 codec | codec golden銆乸roperty/fuzz銆佹睜涓?MTU 娴嬭瘯閫氳繃 |
+| S3 | P0 | Driver trait銆丗ake NFAPI銆佺湡瀹?DLL backend 鍜岀敓鍛藉懆鏈?| ABI probe銆乧allback銆乿erdict銆佹晠闅滃洖婊氭祴璇曢€氳繃 |
+| S4 | P0 | 瑙勫垯銆乸rocess guard銆乫low/session銆乬eneration | 骞跺彂銆佸閲忋€侀攣瀹氥€佽繃鏈熺粨鏋滄祴璇曢€氳繃 |
+| S5 | P0 | UDP tunnel 鍜屾湰鍦?fake VPN peer | 涓嶄緷璧栧叕缃戠殑鍙屽悜鍗忚闆嗘垚娴嬭瘯閫氳繃 |
+| S6 | P0 | UDP 瀹屾暣绔栧垏鍙婄湡瀹?demo driver smoke | Mock E2E 鍏ㄨ嚜鍔紱VM 椹卞姩 smoke 鍙噸澶?|
+| S7 | P1 | TCP localserver + smoltcp 瀹屾暣绔栧垏 | TCP 鐘舵€併€佽儗鍘嬨€佸叧闂€佸洖绋嬭嚜鍔ㄦ祴璇曢€氳繃 |
+| S8 | P1 | ICMP锛屾垨鍦ㄨ繘绋嬪綊灞炰笉鍙В鏃朵繚鎸佹樉寮?Direct | 褰掑睘涓庢棤娉勬紡鑷姩娴嬭瘯閫氳繃 |
+| S9 | P1 | 鎺у埗闈€両PC銆佽妭鐐广€丏NS銆佽娴嬪畬鏁村寲 | 鍚堢害銆佹晠闅滄敞鍏ュ拰鏈湴 E2E 閫氳繃 |
+| S10 | P2 | SOCKS5/KCP/HTTP/CDN銆佽法骞冲彴鍜岀敓浜т氦浠?| 鎬ц兘銆乻oak銆佺湡瀹炲钩鍙扮煩闃靛拰鍥炴粴婕旂粌閫氳繃 |
 
-## 7. 完整功能待办
+## 7. 瀹屾暣鍔熻兘寰呭姙
 
-### 7.1 项目基线与共享架构
+### 7.1 椤圭洰鍩虹嚎涓庡叡浜灦鏋?
+- [ ] [P0] A01锛氬缓绔?foundation銆乷bservability銆乨omain銆乫ilter銆乨ataplane銆乸latform銆乤pp 鍗曞悜渚濊禆 workspace銆傛祴璇曪細渚濊禆杈圭晫婧愮爜绾︽潫銆佹墍鏈?crate 鐙珛鏋勫缓銆?- [ ] [P0] A02锛氬缓绔嬪弻 runtime銆佺被鍨嬪寲 handle銆佹湁鐣?blocking admission銆乼ask group 鍜岀ǔ瀹氭寚鏍囥€傛祴璇曪細楗卞拰銆乸anic銆佸彇娑堛€乨eadline銆乯oin銆佺姝㈢鏈?runtime/绾跨▼鐨勬簮鐮佺害鏉熴€?- [ ] [P0] A03锛氬疄鐜?generation prepare/ready/commit/replacement/rollback/stop 鐘舵€佹満銆傛祴璇曪細姣忎釜闃舵鏁呴殰娉ㄥ叆銆佹棫浠ｇ粨鏋滈殧绂汇€佸弽搴忔竻鐞嗗拰閲嶅鍚仠銆?- [ ] [P0] A04锛氬缓绔?source-constraint tests锛岄樆姝㈠钩鍙板眰澶嶅埗绛栫暐銆佸崗璁€両PC銆侀噸杩炲拰鐢熷懡鍛ㄦ湡閫昏緫銆傛祴璇曪細瀵圭姝緷璧栧拰绂佹 API 鐨勯潤鎬佹壂鎻忋€?- [ ] [P1] A05锛氬缓绔嬪弬鑰冭涓鸿拷韪〃锛屽皢 xacc 鍜?client-cpp 鐨勬瘡椤归噰鐢ㄣ€佹敼鍐欍€佸欢鍚庛€佹嫆缁濆喅瀹氬叧鑱斿埌娴嬭瘯銆傛祴璇曪細鍙拌处瀹屾暣鎬ф鏌ョ‘淇濇瘡涓弬鑰冮」閮芥湁鐘舵€併€佽瘉鎹矾寰勫拰鑷冲皯涓€涓嚜鍔ㄥ寲娴嬭瘯 ID銆?
+### 7.2 閰嶇疆銆両P 鍦板煙涓庣瓥鐣?
+鍘熺敓瑙勫垯棣栫増璁捐寰呯‘璁ゃ€俆CP/UDP 渚濇瑁佸喅榛戝悕鍗曘€佷唬鐞嗕笌榛樿鐩磋繛銆傞涓繍琛岄厤缃噰鐢?CS2 鍥介檯鏈?IPv4 UDP/DNS 瀛愰泦锛孋01/C02 瀵瑰簲閰嶇疆鏍￠獙銆佺函鍖归厤鍜?SDK2 鏈夋晥閰嶇疆瀵圭収锛岀湡瀹為鍖呭強浼氳瘽鍏抽棴鎺ョ嚎鎸夌浉鍏冲彴璐﹂」楠屾敹銆?
+鍙楃 CS2 瑙勫垯宸插疄鐜扮洰鏍囪鍒欓鏉″畬鏁村尮閰嶃€佸尮閰嶈繘绋嬪厹搴曞拰榛樿鐩磋繛锛孌NS 鎸夌嫭绔嬩簨鍔′娇鐢ㄥ悓涓€瑙勫垯椤哄簭鍚堝悓銆傝嚜鍔ㄥ寲瑕嗙洊瑙乕瑙勫垯瑙ｆ瀽涓庨『搴忔祴璇昡(../crates/foundation/core/src/udp_policy.rs)銆傞娓妭鐐圭殑鏅€?GUI 鍙屽悜鍥炴樉涓庢棤鍏宠繘绋嬮殧绂诲緟楠屾敹銆?
+- [ ] [P0] C01锛氬疄鐜伴厤缃€佽鍒欍€乤ction銆乺edirect銆乸rotocol priority銆丯etFilter 鍜?tunnel 閰嶇疆鐨勫己绫诲瀷瑙ｆ瀽涓庢牎楠屻€傛祴璇曪細鍚堟硶/闈炴硶 JSON銆侀粯璁ゅ€笺€佹湭鐭ュ瓧娈靛拰杈圭晫鍊笺€?- [ ] [P0] C02锛氬疄鐜?domain銆両Pv4銆乸ort銆乸rocess銆乸rotocol 澶氱淮瑙勫垯锛屾槑纭紭鍏堢骇鍜?match trace銆傛祴璇曪細琛ㄩ┍鍔?golden銆侀噸鍙犺鍒欍€侀€氶厤銆佺┖鐧芥潯浠舵嫆缁濆拰瀹归噺鎷掔粷銆?- [ ] [P0] C03锛氬疄鐜?process guard銆佽嚜杩涚▼璞佸厤銆佺缃?loopback guard銆佹湭鍛戒腑鐩磋繛鍜?Direct/Block/Proxy verdict銆傛祴璇曪細guard 椤哄簭鍙婃瘡涓垎鏀€?- [ ] [P0] C04锛氬疄鐜?action lock-in銆佽鍒?revision 鍘熷瓙鍙戝竷鍜屾棦鏈?flow 绮樻€с€傛祴璇曪細杩愯鏃舵洿鏂般€佸苟鍙戣鍙栥€佹棫 flow 涓嶆崲璺€佹柊 flow 浣跨敤鏂拌鍒欍€?- [ ] [P1] C05锛氬疄鐜?IP/CIDR/鍦板潃娈?绔彛娈典簩鍒嗘煡璇笌鍙€?ip2region 鍦板煙绗﹀彿銆傛祴璇曪細杈圭晫銆侀噸鍙犮€両Pv4 golden銆佸湴鍖哄簱澶辫触銆?- [ ] [P2] C06锛氬疄鐜?`INTEL_SAME_AREA`銆乣INTEL_BLOCK`銆乣INTEL_LOW_LATENCY` 鍙婃帰娴?鍥為€€璇箟銆傛祴璇曪細鑺傜偣鐭╅樀銆佸悓鍖?璺ㄥ尯銆佹棤鎺㈡祴鏍锋湰鍜屽洖閫€鑰楀敖銆?- [ ] [P2] C07锛氬疄鐜?domain rule 杞?IP rule銆両P range TTL 鍜屾潯浠惰〃杈惧紡銆傛祴璇曪細杩囨湡銆佸埛鏂般€佺紦瀛橀殧绂诲拰閿欒琛ㄨ揪寮忋€?
+### 7.3 SDK 鍚堢害涓?IPC
 
-- [ ] [P0] A01：建立 foundation、observability、domain、filter、dataplane、platform、app 单向依赖 workspace。测试：依赖边界源码约束、所有 crate 独立构建。
-- [ ] [P0] A02：建立双 runtime、类型化 handle、有界 blocking admission、task group 和稳定指标。测试：饱和、panic、取消、deadline、join、禁止私有 runtime/线程的源码约束。
-- [ ] [P0] A03：实现 generation prepare/ready/commit/replacement/rollback/stop 状态机。测试：每个阶段故障注入、旧代结果隔离、反序清理和重复启停。
-- [ ] [P0] A04：建立 source-constraint tests，阻止平台层复制策略、协议、IPC、重连和生命周期逻辑。测试：对禁止依赖和禁止 API 的静态扫描。
-- [ ] [P1] A05：建立参考行为追踪表，将 xacc 和 client-cpp 的每项采用、改写、延后、拒绝决定关联到测试。测试：台账完整性检查确保每个参考项都有状态、证据路径和至少一个自动化测试 ID。
+- [ ] [P1] I01锛氬疄鐜版湁鐣?IPC frame銆乻ession銆乺equest/callback 椤哄簭銆丄CK-paced 娴佹帶銆侀噸杩炲拰鍏抽棴銆傛祴璇曪細鎷嗗抚/绮樺抚銆佽秴闄愩€丄CK 涓㈠け銆侀噸杩炲拰鍙栨秷銆?- [ ] [P1] I02锛氬畾涔?`InitSdk`銆乣ExitSdk`銆乣StartAcc`銆乣StopAcc`銆乣AreYouOk`銆乣OnNetworkChange`銆乣UpdateAccToken`銆乣GetAccInfo`銆乣GetAccDetail`銆傛祴璇曪細鍙傛暟鏁扮洰/绫诲瀷銆侀敊璇爜銆佸洖璋冮『搴忓拰 JSON golden銆?- [ ] [P1] I03锛氬疄鐜?Ready銆佺姸鎬佸彉鍖栥€乀oken銆佹秷鎭?handler 绛夋湇鍔″洖璋冦€傛祴璇曪細涓€娆℃€с€侀『搴忋€佹帴鏀舵柟娑堝け鍜岄噸鍏ャ€?- [ ] [P2] I04锛氳ˉ榻愯妭鐐瑰欢杩熴€佹櫤鑳?block/redirect銆佹娴嬩慨澶嶃€佹父鎴忔祦閲忓巻鍙插拰杩滅▼璋冭瘯 IPC銆傛祴璇曪細鍒嗛〉銆佺瓫閫夈€佺ǔ瀹氶敊璇爜鍜屽吋瀹圭紪鐮併€?
+### 7.4 鍔犻€熸帶鍒堕潰
 
-### 7.2 配置、IP 地域与策略
+- [ ] Windows 娓告垙鍔犻€熺獥鍙ｃ€佸尯鏈嶉€夋嫨涓庨娴佸垽瀹氥€侴UI 涓?CLI 浠庢帶鍒堕潰鍙栧緱鍖烘湇鐩綍锛岀绁ㄦ椂鐢辨湇鍔＄鍒嗛厤鑺傜偣銆傚悎鍚岃 `hk-area-sdk-849b-contract`銆傜ǔ瀹氬弬鑰?`xacc-route-sdk` 鎻愪氦 `ff03d709d43db90cc2fe7bbedbfb3dd881e9064a` 鐨?`lib/nodelist.go:851` 灏嗙洰褰曚笌鑺傜偣閫夋嫨鍒嗕负涓や釜姝ラ锛屾湰椤圭洰鐢辨帶鍒堕潰瀹屾垚鏈€缁堝垎閰嶃€傚洖褰掕鐩?GUI 鍖烘湇鐩綍銆佹棤鑺傜偣鍝嶅簲銆佺绁ㄥ瓧娈靛強 UDP 璁よ瘉澶瑰叿銆傜獥鍙ｉ噰鐢ㄧ櫥褰曢〉鍜屽姞閫熶富椤碉紝閫夋嫨娓告垙鍚庤嚜鍔ㄥ埛鏂板尯鏈嶃€傝妭鐐?AUTH_OK 鍚庢樉绀烘鍦ㄥ惎鐢ㄥ姞閫燂紝鎹曡幏鍜屼笅琛岀嚎绋嬪氨缁悗鏄剧ず鍔犻€熸垚鍔熴€傚姞閫熶笌鍋滄鍏辩敤鎸夐挳锛岃瘖鏂斁鍦ㄥ伐鍏峰尯鍩熴€傚洖褰?observes_real_gui_login_lines_failures_and_close 瑕嗙洊璐﹀彿鍒囨崲鍜屾父鎴忓彉鍖栧悗鑷姩鍒锋柊銆傜▼搴忛厤缃负 `sdk-client.json`锛岀嚎璺€佽鍒欏拰绛剧エ鍏变韩鏈娓告垙涓庡尯鏈嶏紝鑺傜偣鍦板潃鎸夌绁ㄥ搷搴旀牎楠屻€傞粯璁ゆ父鎴忔潵鑷崟鐙殑鏁版嵁鏂囦欢銆傛祴璇曪細鏈満 TLS 鐨勮法娓告垙閫夌嚎銆佽鍒欏揩鐓ц寖鍥存嫆缁濆強 UDP 鍥炵幆闆舵父鎴忔祦閲忚璇侀€氳繃锛岀湡瀹炶妭鐐瑰拰椹卞姩鍥炲綊寰呴獙銆傝瑙乕褰撳墠璁捐涓庡弻鍚戣皟鐢ㄩ摼](current-design.md#tcp-涓?udp-鐨勫弻鍚戝嚱鏁伴摼)銆備互涓嬩负鍘?CS2 闅旂楠屾敹璁板綍銆侶ost-Only 宸查獙璇?v0.1.7 瑙勫垯涓嬭浇銆佺郴缁?DNS 鍒锋柊鍚庡惎鍔ㄣ€丯FAPI 鍥炶皟 PID 鍔ㄦ€佸綊灞炪€丏NS 鐩磋繛/浠ｇ悊/闃绘柇锛屼互鍙婂煙鍚嶈鍒欑殑 TTL=15 棣栨祦鍜?TTL=0 璐熶緥銆傛櫘閫?GUI 榛樿鎺ュ叆鍚屼竴浼氳瘽鐨?TCP 鍙屽悜闅ч亾銆侶ost-Only 楠岃瘉浜?4096 瀛楄妭鍗婂叧闂洖鏄俱€佹樉寮忕洿杩炪€佹湭鍛戒腑鐩磋繛銆侀樆鏂浂 SYN 鍜屽叧闂鍙ｆ嫆缁濄€傚凡瀹炵幇鍙屽悜娲诲姩 10/5 鍒嗛挓璁℃椂鍙婅繍琛屼腑鎸夌鐐圭姸鎬佸厛琛屽洖鏀躲€傚仠鏈烘竻鐞?SDK 娴佹槧灏勩€佸洖璋冨拰 NFAPI 瑙勫垯銆俉indows TCP 绔偣鐢辩郴缁熺鐞嗐€傛櫘閫氬仠姝㈠拰绉熺害鎷掔粷鍧囬獙璇佷簡 NFAPI 绾跨▼褰掗浂鍙?DLL 閲婃斁銆傝繛鎺ヨ韩浠介槦鍒楄€楀敖鏃舵嫆缁濆緟瑁佸喅杩炴帴銆傛椿杩炴帴閫€鍑哄彟琛岄獙鏀躲€傝棣栨祦鍒ゅ畾璁捐銆?  - Windows v1 GUI 鐧诲綍鍙嶉鍘熷瀷閲囩敤鐙珛璐﹀彿涓庣洰褰曠姸鎬併€傛墜鍔ㄨ璇侀€氳繃鍚庡彂甯冣€滃凡鐧诲綍鈥濓紝鎭㈠璐﹀彿鍏堢敱鎺у埗闈㈤獙璇佹湁鏁堟€с€傛父鎴忎笅鎷変娇鐢?SDK mTLS + Bearer 璇锋眰 GET /v1/games锛涜璺敱浠呮灇涓捐嚦灏戜竴涓紑鏀惧尯鏈嶇殑娓告垙涓斾笉瑕佹眰浼氬憳銆侸SON 鍥哄畾涓?games锛坓ame銆乴abel锛夊強 next_after銆傛寜鍘熷 ASCII ID 瀛楄妭鍗囧簭鍞竴锛圫QLite BINARY锛夛紝姣忛〉 32 椤癸紝鍚庣画椤典互鏈」 game 涓?after锛屾湯椤?null銆傛父鎴忋€佸尯鏈嶃€佺绁ㄦ部鐢ㄥ悇鑷巿鏉冦€傚鎴风灏嗘父鎴忕洰褰曢檺瀹氫负 32 椤靛強 10 绉掓€昏姹傛椂闄愩€傜洰褰曟晠闅滀笉瑕嗙洊宸茶璇佺姸鎬侊紝缂撳瓨鍐欏叆澶辫触鍗曠嫭璁板綍銆傚簳閮ㄦ棩蹇椾粎淇濈暀鏈€杩?32 鏉″浐瀹氶樁娈靛拰缁撴灉銆傞獙璇佸叆鍙?observes_real_gui_login_lines_failures_and_close 瑕嗙洊闅旂 Win32 鎺т欢銆佽璇佷笌鐩綍鍒嗙銆佹仮澶嶅け璐ラ噸璇曘€佽繃鏈熴€侀敊瀵嗐€佺洰褰?503銆侀潪浼氬憳銆佺┖鐩綍銆佽繜鍒板尯鏈嶅洖鍖呭強椹卞姩鍑嗗澶辫触銆傚垎椤点€侀檺娴佸強娓告垙 ID 鍘熸牱浼犺嚦鍖烘湇銆佽鍒欍€佺绁ㄧ敱 observes_retry_after_and_paged_games 楠岃瘉銆俹bserves_session_cancel_ready_and_cleanup 鍦ㄩ殧绂绘簮鐮佸壇鏈浛鎹細璇濊繍琛屾椂锛岄獙璇佸惎鍔ㄣ€佸彇娑堛€丆aptureReady銆佸仠姝㈠強娓呯悊瀹屾垚鍓嶇殑鎸夐挳鐘舵€併€傛湇鍔＄鍚屾銆佺湡瀹為┍鍔ㄥ拰鑺傜偣楠屾敹寰呭畬鎴愩€?  - 缂撳瓨楠岃瘉鏈熼棿鍏抽棴绐楀彛浼氱珛鍗崇粨鏉熸湰娆℃仮澶嶅苟璁板綍 restore_cancelled锛岀户缁瓑寰呯洰褰曠嚎绋嬪洖鏀躲€傞殧绂婚獙璇?launcher_observes_restore_cancellation_tls_and_timeout 浣跨敤姝ｅ父 Windows 鍚姩鍣紝楠岃瘉杩熷埌鐨勭洰褰?200 涓嶆仮澶嶇櫥褰曪紝浠ュ強 TLS 涓绘満鍚嶄笉鍖归厤鍜岀敓浜ц姹傝秴鏃剁殑绐楀彛鏂囨銆佹棩蹇楀拰绠￠亾銆?  - 鏅€?GUI 鍙紑鍚粯璁ゅ叧闂殑 NFSDK 鍥炶皟鍜岃浆鍙戣瘖鏂€傚弬鐓хǔ瀹?SDK `ff03d709d43db90cc2fe7bbedbfb3dd881e9064a` 鐨?`drivers/windows/netfilter/callbacks.go:158`銆乣:383`銆乣:683` 鍜?`:1110` 鏍稿鍏ュ彛锛屽啀鎸夋湰 SDK 瀹為檯娉ㄥ唽琛ㄨ褰曞浐瀹氱粨鏋溿€傛祴璇曡鐩栨甯?GUI 鏌ヨ銆侀粯璁ゅ叧闂€侀槦鍒楁弧鍜岄€€鍑恒€傜湡瀹?Host-Only 娴侀噺寰呴獙鏀躲€傝[鐘舵€佺閬揮(current-design.md#鐘舵€佹煡璇笌楠岃瘉)銆?
+  - 2026-12-25 确认 v0.3 不透明票据约束。保留 `src/udp_ticket.rs:222–244` 对应的标准 Base64 传输格式，取消 SDK 对内部块长的假设。`session_issue_sends_v03_wire_version_and_requires_v03_response` 校验 HTTP 201、64 位 SID、非对齐票据原文、首个回环 AUTH 和匹配的 AUTH_OK。`opaque_ticket_checks_only_transport_format_and_auth_capacity` 覆盖编码与报文容量，`startup_and_reauth_have_separate_ids_and_deadlines` 覆盖重试与补认证原文。`rejects_invalid_signed_response_fields` 覆盖 SID、地址和非法编码拒绝。`failure_diagnostics_redact_local_and_unknown_errors` 覆盖脱敏错误码。真实节点及驱动回归待验收。
+- [ ] Windows SDK 鏈満鍙鐘舵€佺閬撱€傜粺涓€ Release 楠屾敹瑕嗙洊鐪熷疄蹇冭烦鏂繛銆佺姸鎬佸拰璁℃暟鍙樺寲銆佸啓璁块棶鎷掔粷鍙婇€€鍑烘竻鐞嗭紝闅旂 NFAPI 鑱旇皟瑕嗙洊鐪熷疄杞彂璁℃暟銆傝[鐘舵€佺閬撳悎鍚宂(current-design.md#鐘舵€佹煡璇笌楠岃瘉)銆?  - 鏃у彈绠?JWT銆佽妭鐐?mTLS 鍑嗗叆銆佹挙閿€鍜岀ǔ瀹氬簭鍙锋鎭㈠涓哄巻鍙查獙鏀惰矾寰勩€傝礋璐ｄ汉 Job cea492a2-6cc3-4a59-b03e-f2ea27b9b812 宸茬‘璁?v0.4 鑺傜偣鍜?v0.3 绾垮崗璁负鍞竴浜や粯璺緞銆傛棫璁捐鍙婂す鍏风殑鍘熶欢淇濆瓨鍦ㄦ湰杞獙鏀舵。妗堜腑銆?- [ ] Windows SDK 鍦ㄧ嚎蹇冭烦銆侴UI 鍜屽緟鏈虹敤鐧诲綍 Bearer 鍙戦€佷粎鍚?`role: "sdk"` 鐨勫績璺炽€傛帶鍒堕潰鐢变护鐗屾憳瑕佽В鏋愯处鍙枫€傜害瀹氭潵鑷?`cutover-708c-sdk-live` 鍜?`bwc-login-repair-03b5-sdk-contract`銆傚洖鐜祴璇曡鐩栧弻鍚?TLS銆佷袱瀛楁鐧诲綍銆佽处鍙峰垏鎹㈠悗鐨?Bearer銆佸懆鏈熶笌澶辫触鎭㈠鍙婇€€鍑烘竻鐞嗐€俒璁捐涓庢簮鐮乚(current-design.md#璐﹀彿鍦ㄧ嚎蹇冭烦)
+- [ ] [Windows SDK 登录缓存与控制面验证](current-design.md#控制面判定登录有效性)。DPAPI 保存候选令牌，启动时验证游戏目录，只有 401 session_invalid 自动清除，断网、503 和其他 401 保留缓存。回归覆盖 current_user_cache_roundtrip_retains_old_expiry_until_server_rejection、observes_real_gui_login_lines_failures_and_close 和 reports_immediately_then_every_ten_seconds_across_disconnect_and_stop。真实控制面跨期续用、撤销和非作者审查待验。
+- [ ] [P1] L01锛氬疄鐜?StartAcc 閰嶇疆瑙ｆ瀽銆佹湇鍔＄琛ュ叏銆佷富/redirect target catalog 鍜屼笉鍙彉 AccelerationPlan銆傛祴璇曪細澶?target銆佺己澶辩洰鏍囥€侀噸澶?key 鍜屾湇鍔″け璐ャ€?- [ ] [P1] L02锛氬疄鐜拌妭鐐?API銆佽妭鐐规帰娴嬨€乁DP鈫掑彲閫?KCP鈫扵CP 鐨勬湁鐣?fallback銆佺矘鎬ч€夋嫨鍜屽仴搴风姸鎬併€傛祴璇曪細瓒呮椂棰勭畻銆侀儴鍒嗗け璐ャ€佸叏閮ㄥけ璐ュ拰鎭㈠銆?- [ ] [P1] L03锛氬疄鐜?access token 鏇存柊銆佽繘搴︺€佺ǔ瀹氶敊璇爜鍜岀姸鎬佸揩鐓с€傛祴璇曪細鏇存柊绔炴€併€佽繃鏈?token銆侀閿欎繚鐣欍€?- [ ] [P1] L04锛氬疄鐜?Windows 缃戠粶鍙樺寲鏃朵繚鐣?logical generation銆佹洿鏂扮墿鐞?route/socket 鎴栧畨鍏?replacement銆傛祴璇曪細閲嶅浜嬩欢銆佹棫浜嬩欢銆佸彉鍖栦腑 stop 鍜屽洖婊氥€?- [ ] [P2] L05锛氬疄鐜伴檮鍔?CA 涓嬭浇銆侀獙绛俱€佸姩鎬佽疆鎹㈠拰鏃?generation 闅旂銆傛祴璇曪細绛惧悕閿欒銆佽繃鏈熴€佸苟鍙戞洿鏂板拰鍥炴粴銆?
+### 7.5 鍖呫€丗low銆丯etstack 涓?Tunnel
 
-- [ ] [P0] C01：实现配置、规则、action、redirect、protocol priority、NetFilter 和 tunnel 配置的强类型解析与校验。测试：合法/非法 JSON、默认值、未知字段和边界值。
-- [ ] [P0] C02：实现 domain、IPv4、port、process、protocol 多维规则，明确优先级和 match trace。测试：表驱动 golden、重叠规则、通配、空白条件拒绝和容量拒绝。
-- [ ] [P0] C03：实现 process guard、自进程豁免、私网/loopback guard、未命中直连和 Direct/Block/Proxy verdict。测试：guard 顺序及每个分支。
-- [ ] [P0] C04：实现 action lock-in、规则 revision 原子发布和既有 flow 粘性。测试：运行时更新、并发读取、旧 flow 不换路、新 flow 使用新规则。
-- [ ] [P1] C05：实现 IP/CIDR/地址段/端口段二分查询与可选 ip2region 地域符号。测试：边界、重叠、IPv4 golden、地区库失败。
-- [ ] [P2] C06：实现 `INTEL_SAME_AREA`、`INTEL_BLOCK`、`INTEL_LOW_LATENCY` 及探测/回退语义。测试：节点矩阵、同区/跨区、无探测样本和回退耗尽。
-- [ ] [P2] C07：实现 domain rule 转 IP rule、IP range TTL 和条件表达式。测试：过期、刷新、缓存隔离和错误表达式。
+- [ ] [P0] D01锛氬疄鐜板甫 headroom 鐨勬睜鍖?PacketBuffer銆佸氨鍦?prepend/consume 鍜屽寘鏁?瀛楄妭鍙屽閲忔壒娆°€傛祴璇曪細鐢熷懡鍛ㄦ湡銆佸鐢ㄣ€佸閲忋€乭eadroom銆佽法绾跨▼鎵€鏈夋潈鍜屾睜鑰楀敖銆?- [ ] [P0] D02锛氬疄鐜?IPv4/TCP/UDP/ICMP 瑙ｆ瀽銆佹瀯閫犮€佹牎楠屽拰銆丮TU 鍜岀暩褰㈠寘鎷掔粷銆傛祴璇曪細golden銆佽竟鐣屻€乸roperty 鍜?fuzz銆?- [ ] [P0] D03锛氬疄鐜颁簲鍏冪粍銆乫low instance/epoch銆乵etadata銆乸ending resolution銆乻ticky binding 鍜?generation barrier銆傛祴璇曪細鍚屼簲鍏冪粍閲嶇敤銆佽繜鍒扮粨鏋溿€佸閲忋€侀『搴?flush銆?- [ ] [P0] D04锛氬疄鐜?8 瀛楄妭 legacy VPN codec銆乻ession/next-node 缁勫悎鍜岀簿纭?header 鍥炴樉銆傛祴璇曪細宸茬煡瀛楄妭鍚戦噺銆佹湭鐭?flags銆侀敊璇?magic/protocol/闀垮害銆乺ound-trip銆乫uzz銆?- [ ] [P0] D04-V02锛歷0.4 鑺傜偣涓?v0.3 鐨?GUI UDP 鍑嗗叆銆佹暟鎹皝瑁呫€佷繚娲汇€佽ˉ璁よ瘉涓庝富鍔ㄤ笅绾胯繘鍏ユ湰鍦伴獙璇併€傛祴璇曪細`vpn_v02::tests` 瑕嗙洊鎺у埗姝ｆ枃銆丼ID銆佸～鍏呫€佸簲绛斿叧鑱斻€佽ˉ璁よ瘉闃舵鍜岃秴鏃躲€俙session_issue_always_sends_v03_wire_version_and_requires_v03_response` 鍦ㄦ湰鏈?HTTPS 涓婃牳瀵规瘡娆＄绁ㄧ殑鐗堟湰澶淬€佸洓瀛楁瑙ｇ爜鍙婃棫鍝嶅簲鎷掔粷銆俙observes_real_gui_login_lines_failures_and_close` 浠庢甯?GUI 鍏ュ彛楠岃瘉鍚屾鎻愪氦銆佸悎鎴?CA 涓庡鎴风韬唤鐨?TLS 1.3 鍙屽悜璁よ瘉銆佺櫥褰曚笌绾胯矾銆佹嫆缁濆拰姝ｅ父鍏抽棴锛岃[鐘舵€佺閬揮(current-design.md#鐘舵€佹煡璇笌楠岃瘉)銆傜湡瀹為┍鍔ㄣ€佸叡浜悜閲忋€佹崲缃戝強璺ㄧ鎭㈠浠嶅緟闅旂楠屾敹銆?- [ ] [P0] D04-AEAD锛氬叡浜牳蹇冨凡瀹炵幇鏁村寘 AEAD銆佷竴娆℃€х鍙戣褰曟秷璐广€佸彂閫佽鏁般€?4 鍖呴槻閲嶆斁銆両Pv4/UDP 鏍￠獙涓庡師绔偣鏄犲皠銆傚涓绘ā鎷熻鐩栧師鏍风洿杩炪€佹弧闃熷垪銆佺綉缁滃け璐ャ€佸苟鍙戝叧闂強鎺掔┖銆佽繃鏈熸垨閲嶅鍥炲寘锛屼互鍙婄粡 SSH 妗ユ帴鐨?Linux 闅旂 TUN Echo/DNS銆俉indows 鍏ュ彛鏄庣‘绂佺敤鍘熺敓 UDP銆傞殧绂?C fake DLL 楠岃瘉鍥炶皟 ABI銆乸ost 鍙傛暟鍙婇€€鍑烘椂搴忋€傜敓浜х鍙戙€佺湡瀹炵紦鍐插尯鎵€鏈夋潈銆侀潤姝㈠睆闅滃強椹卞姩楠屾敹寰呭畬鎴愩€傝鐙珛鍔犲瘑妯″紡鍙婇殧绂?ABI 楠屾敹銆?- [ ] [P0] D05锛氬疄鐜?UDP tunnel transport銆佸彂閫?鎺ユ敹 actor銆佽秴鏃躲€侀噸杩炪€佸洖绋嬭矾鐢卞拰鍋滄銆傛祴璇曪細鏈湴 fake peer銆佹柇缃戙€侀敊璇?peer銆佷贡搴忋€佹棫 generation 鍜屽叧闂€?- [ ] [P0] D06锛氬疄鐜?UDP 涓婅鏋勫寘銆乨ecision cache銆乨ownlink 鎷嗗寘鍜?NFAPI endpoint 鍥炵亴銆傛祴璇曪細Direct/Block/Proxy銆佹瘡鍖?exactly-once verdict銆乷ptions 淇濈暀銆佹湭鐭?session銆?  - 鏅€?EXE 鐨勫師鐢?UDP 浠ｇ悊璁捐寰呯‘璁わ紝楠岃瘉鑼冨洿鍖呭惈鐪熷疄鍥炶皟銆佸姞瀵嗗嚭鍙ｃ€佸師 endpoint 鍥炵亴涓庡叧绐楁竻鐞嗐€傚嚭鍙ｅ拰浼氳瘽绛惧彂鎺ュ彛寰呯‘璁ゃ€?  - UDP-T01 娉ㄥ唽鍒囩墖宸叉帴閫氬叡浜洖璋冭〃鏋勯€犲拰绫诲瀷鍖?`nf_init`銆傞殧绂?DLL 浣跨敤鎸囧畾鐨?UDP 鍙戦€佸洖璋冿紝鏅€氬叆鍙ｄ紶鍏ョ┖鍥炶皟锛屾祦閲忛€傞厤鍣ㄦ帴绾垮拰鐪熷疄椹卞姩楠屾敹浠嶅緟瀹屾垚銆?- [ ] [P1] D07锛氬疄鐜?smoltcp TCP shards銆乴ocalserver銆乧omplete-IP tunnel銆丏irect TCP 鍜屾湁鐣岃儗鍘嬨€傛祴璇曪細鎻℃墜銆侀噸浼犮€佸弻鍚戝瓧鑺傘€丗IN/RST銆佸崐鍏抽棴銆侀槦鍒?Full 鍜岃秴鏃躲€?- [ ] [P1] D07 鍘熺敓 IP 璺緞锛歍CP 鏁村寘鍙粡鍏变韩浼氳瘽鍜屾湁鐣岄槦鍒楄浆鎹€佸姞瀵嗕笌鍙嶅悜杩樺師銆傜粍浠舵祴璇曡鐩?SYN銆佹暟鎹€丗IN/RST銆佺鍙ｅ啿绐併€佸垎鐗囥€佽繜鍒板洖鍖呭強棣栨鍙戦€侀亣鍒?WouldBlock 鍚庣殑绔彛鍜屽簭鍙枫€傞殧绂?C DLL 瑕嗙洊 UDP/TCP 鍥炵亴銆侺inux 闅旂 TUN 瑕嗙洊鐪熷疄 TCP 闈舵満鐨勬彙鎵嬨€丄CK 鎼哄甫鏁版嵁銆乪cho銆佸弻鍚?FIN 鍙婃渶缁堝叧闂姸鎬併€傜湡瀹炶鍒欏拰鍥炵亴寰呴獙璇併€傝IPv4 TCP 鏁村寘浠ｇ悊銆?  - 棣栬疆鏅€氬叆鍙ｆ帴绾夸娇鐢ㄤ竴涓?VPN 闅ч亾銆備粎浠ｇ悊 TCP 杩炴帴杩涘叆 `ipSend`锛岃繛鎺ュ叧闂悗鎾ら攢瀵瑰簲鎹曡幏瑙勫垯銆?  - 鏅€氬叆鍙ｈ鍙栫増鏈寲浼氳瘽瑙勫垯锛岃В鏋愮洰鏍囥€佽繘绋嬪拰绛惧彂缁戝畾銆傚綋鍓嶅悗绔湪鎺ヨЕ绛惧彂绠￠亾鎴栭┍鍔ㄨ祫浜у墠鍥犻€愭祦鍏抽棴銆両P post 鍜屽弻鍚?MTU 濂戠害鏈€氳繃鑰屾嫆缁濆惎鍔ㄣ€傚€欓€夊疄鐜扮敤鐩爣杩涚▼鍙ユ焺鏍搁獙杩炴帴锛岄槦鍒楁弧鏃堕€忔槑鏀捐锛屾帶鍒剁嚎绋嬫彁浜よ鍒欙紝鏀跺彂绾跨▼鐙崰闅ч亾銆傛浛韬鐩栬繘绋嬪綊灞炪€佸閲忋€佽鍒欏畨瑁呭け璐ュ強鏃㈡湁娴佷繚鐣欍€?  - TCP 鍖呭湪 SYN 鍜?SYN-ACK 涓婃妸宸插瓨鍦ㄧ殑 MSS 闄愪负 1396锛屼繚鐣欐洿灏忕殑瀹ｅ憡鍊煎強 IPv4 鏃?MSS 榛樿琛屼负銆傚洖鐜祴璇曡鐩栧弻鍚?1436 瀛楄妭鍖呫€佺鍙ｅ啿绐併€佹牎楠屽拰銆佸洖鐏屽強杩熷埌鍖呮嫆缁濄€傜湡瀹?Host-Only 鎺㈤拡鏂板 `-TcpPend` 涓?`-TcpPend -UnboundTcp` 瀵圭収銆傞缁戝畾娴嬭瘯鍦ㄦ寕璧峰悗鍔ㄦ€佸畨瑁呭弻鍚戝彧璇讳簲鍏冪粍瑙勫垯骞跺畬鎴愯姹傦紝瑙傚療鍒伴涓?SYN銆佸弻鍚?4096 瀛楄妭 Echo 鍙?1500 瀛楄妭 IPv4 鍖呫€傛湭缁戝畾鏃惰繛鎺ュ洖璋冩彁渚涙簮绔彛浣嗘簮 IP 鏈寚瀹氾紝鏃犳硶瑁呯簿纭鍒欍€備袱娆″潎鏈鍖归厤鐨?`tcpClosed` 閫氱煡銆傜湡瀹?CLI 淇濇寔绂佺敤锛屽緟纭鍏抽棴淇″彿銆佹湭缁戝畾棣栧寘鍜屽疄闄呭洖鐏屻€?  - 鍚庣画鏈粦瀹氭帰閽堜互鍥哄畾 Host-Only 婧愬湴鍧€琛ュ叏浜斿厓缁勩€俙-TcpPend -TcpPost` 鐨勫悓姝ュ弻鍚?IP post 杩斿洖鎴愬姛锛屼絾鐩爣 4096 瀛楄妭 Echo 澶辫触銆俙-TcpPostChecksum` 淇濈暀鍘?NFAPI 鍏冩暟鎹苟閲嶇畻 IPv4/TCP 鏍￠獙鍜岋紝鍙屽悜鍥炴樉鎴愬姛涓旇瀵熷埌鍙屽悜 FIN锛宍tcpClosed` 浠嶄负闆躲€俙-TcpBlock` 鍦ㄩ涓?SYN 鍓嶆嫆缁濈洰鏍囷紝鏃佽矾瀵圭収姝ｅ父銆備笁缁勫潎瀹屾垚浼氳瘽娓呯悊銆?  - 鍥炵幆鍥炲綊澧炲姞涓ゆ潯 TCP 娴佸叡浜姞瀵嗕細璇濈殑鍏抽棴闅旂妫€鏌ャ€傚叧闂涓€鏉℃祦鍚庢嫆缁濆叾杩熷埌鍥炲寘鍙婃棫涓婅鏁版嵁锛岀浜屾潯娴佷粛鍙€氳繃鍚屼竴闅ч亾寰€杩斻€?  - 鏅€?CS2 GUI 榛樿鎺ュ叆鍙楃 TCP銆傞殧绂婚獙鏀跺叆鍙?`-GuiTcpSynCount -GuiDnsTtl 15` 妫€鏌ヤ唬鐞嗗洖鏄俱€佺洿杩炴簮鍦板潃銆佹湭鍛戒腑銆侀樆鏂浂 SYN 鍜屽叧闂鍙ｃ€傝繍琛屾湡鍥炴敹鐢辩幇鏈夊崐鍏抽棴涓庤鍒欐洿鏂板け璐ユ祴璇曡鐩栥€傝[鍙楃 TCP 鎹曡幏涓庤浆鍙慮(current-design.md#鎹曡幏涓庤浆鍙?銆?- [ ] [P1] D08锛氬疄鐜?ICMP echo/session 鍜屽洖鐏岋紱杩涚▼褰掑睘涓嶈兘璇佹槑鏃?Direct銆傛祴璇曪細id 鍖归厤銆乧hecksum銆佹湭鐭?session銆佺己澶辫韩浠藉拰鏃т唬銆?- [ ] [P1] D09锛氬疄鐜?IPv4 鍒嗙墖閲嶇粍銆侀鐗?metadata銆乀TL銆佸閲忋€佷贡搴忓拰閲嶅彔鐗囩瓥鐣ャ€傛祴璇曪細涔卞簭銆侀噸澶嶃€侀噸鍙犮€佺己鐗囥€佽秴鏃躲€佹敾鍑诲閲忋€?- [ ] [P1] D10锛氬疄鐜?peer NAT銆佸彂閫佸け璐ヨ繕鍘熷師瑙嗗浘鍜岀簿纭?target 鍏宠仈銆傛祴璇曪細鍙屽悜鏀瑰啓銆乧hecksum銆乺edirect 闅旂鍜屽け璐ヨ繑杩樻墍鏈夋潈銆?- [ ] [P2] D11锛氬疄鐜?TCP/UDP 澶?underlay銆佹湁鐣屽叕骞冲悎骞躲€佸幓閲嶃€乴ane-local fault 鍜屽叡浜洖鍖呫€傛祴璇曪細璺?lane 閲嶅銆佸崟 lane 鏁呴殰銆佸叕骞虫€у拰瀹归噺銆?- [ ] [P2] D12锛氬疄鐜?KCP/FEC銆佸姩鎬?parity銆佷笁 socket actor銆乺econnect 鍜屽彲閫夊弻閫氶亾銆傛祴璇曪細涓㈠寘鐭╅樀銆佷贡搴忋€丗EC golden銆乻ocket 榛戞礊銆佹湇鍔￠噸鍚拰鎬ц兘鍩哄噯銆?- [ ] [P2] D13锛氬疄鐜?IPv6 鏁版嵁闈€丠appy Eyeballs 鍜?IPv6 Fake-IP銆傛祴璇曪細鍙屾爤鍐崇瓥銆両Pv6 checksum銆乫allback 鍜屽湴鍧€绉熺害銆?
+### 7.6 DNS銆丠TTP銆丆DN銆丼OCKS5
 
-### 7.3 SDK 合约与 IPC
+- [ ] DNS 瑙傛祴璁板綍銆傛瘡瀹夸富鏈€澶?256 绗斿湪閫斾簨鍔°€?56 涓煙鍚嶅強姣忓煙鍚嶆瘡鍦板潃鏃?16 椤广€傚閲忔弧鏃舵嫆缁濇柊鍩熷悕锛屽凡鏈夊煙鍚嶅彲缁х画鏇存柊銆傞棶绛旀寜璺緞銆佹祦瀹炰緥銆佽В鏋愬櫒銆丏NS ID銆佸悕绉板強绫诲瀷鍖归厤锛屽湪閫斾簨鍔?10 绉掑悗澶辨晥銆侶ickory Proto 0.25.2 瑙ｇ爜 IN A/AAAA 姝ｅ簲绛斿拰鍚屼竴搴旂瓟涓殑 CNAME 閾俱€傛湁鏁堥潪绌虹粨鏋滄浛鎹㈢浉搴斿湴鍧€鏃忥紝澶辫触銆佺┖绛斿鍜岃秴鏃朵繚鐣欐棫鍊笺€傚煙鍚嶅湴鍧€璁板綍鐢卞涓绘嫢鏈夛紝渚涙煡璇㈠拰璇婃柇锛屼笉鎸?TTL 绉婚櫎銆佷笉涓诲姩鍒锋柊銆佷笉鐢ㄤ簬搴旂瓟鎴栬矾鐢卞喅绛栥€俉indows 绠＄悊绯荤粺 DNS Client 缂撳瓨銆備唬鐞嗚矾寰勪粠宸茶璇佺殑瀹夸富鏀跺彂瑙傛祴锛岀洿杩為€傞厤鍣ㄥ彲鎻愪氦瑙傚療鍒扮殑闂瓟銆傚父瑙?CLI 鐨?NFAPI 鐩磋繛瑙傚療浠嶅緟鎺ョ嚎銆?
+- [ ] [P1] N01锛氬疄鐜?UDP/TCP Proxy DNS codec銆乼ransaction correlation銆丆NAME銆乀TL/LRU銆乻ingle-flight銆佹簮绔彛绉熺害鍜?generation 闅旂銆傛祴璇曪細骞跺彂銆佺鍙ｅ啿绐併€侀敊璇?transaction銆佸彇娑堛€佺紦瀛樿繃鏈熷拰閲嶇粦銆?  - 鏅€?GUI 鐨勫彈绠″垽璺储寮曟寜 TTL 娓呯悊鍦板潃鏃忋€佸弽鏌ュ拰鍩熷悕妲斤紝骞舵寜鏈熼檺閲婃斁宸茶秴鏃剁殑寰呯瓟浜嬪姟銆傛浛韬鐩栬繃鏈熷鐢ㄣ€佸叡浜?IP 鐨勯瑙勫垯浼樺厛鍜岀鐐归€€褰广€傛崲瑙勫垯鍒涘缓鏂板涓伙紝鍚?SID 鎭㈠娌跨敤褰撳墠瀹夸富銆傚彈鎺у仠姝㈠拰鏁呴殰閫€鍑哄鐢?TCP 绔偣淇濇姢锛屾竻鐞嗘湭纭鏃舵嫆缁濋噸寮€銆傝[椹卞姩鎵€鏈夋潈涓庡仠姝(current-design.md#椹卞姩鎵€鏈夋潈涓庡仠姝?銆?- [ ] [P1] N02锛氱粺涓€ NFAPI UDP銆乀CP DNS 鍜屽唴閮?DNS 鐨?transaction 绾ц娴嬮绠椼€傛祴璇曪細璇锋眰/鍝嶅簲閰嶅銆佹棤鍝嶅簲銆侀噸澶嶅搷搴斻€佸閲忓拰缁熻瀹堟亽銆?- [ ] [P2] N03锛氬疄鐜?SOCKS5 TCP CONNECT銆佽璇併€佸彲閫?TLS銆佸仴搴风洃鐫ｅ拰 fallback銆傛祴璇曪細RFC wire golden銆佽璇佸け璐ャ€乀LS 鏍￠獙銆佽秴鏃跺拰 fallback 鑰楀敖銆?- [ ] [P2] N04锛氬疄鐜?HTTP forward proxy銆丆ONNECT銆丠TTPS MITM銆佽瘉涔?owner 鍜?HTTP/1.1 涓婃父姹犮€傛祴璇曪細keep-alive銆乧hunked銆佽秴鏃躲€佹睜瀹归噺銆佸彇娑堛€佽瘉涔﹂敊璇€?- [ ] [P2] N05锛氬疄鐜?CDN 閴存潈銆佽姹傚ご銆佸洖婧愩€侀鎺у拰 590鈥?93 鏉ユ簮鏍囪銆傛祴璇曪細绛惧悕 golden銆侀鎺с€佺姝㈠洖婧愩€佸彇娑堝拰 header 鍏煎銆?- [ ] [P2] N06锛氬疄鐜?Fake-IP DNS 绉熺害銆丏NS 搴旂瓟鏀瑰啓鍜岀簿纭?flow NAT銆傛祴璇曪細绉熺害鍐茬獊銆佽繃鏈熴€佸弽鍚戞槧灏勩€佽法 generation 鍜屽閲忋€?- [ ] [P2] N07锛氳ˉ榻?SOCKS5 UDP銆佺洿杩?UDP 鍜屽叾浠?proxy protocol銆傛祴璇曪細UDP associate銆乫ragment 鎷掔粷銆佸洖绋嬪叧鑱斿拰鍏抽棴銆?
+### 7.7 Windows 椹卞姩涓庡钩鍙扮粍鍚?
+- [ ] [P0] W01锛氭寜 Windows NFAPI 鍔ㄦ€佸姞杞介樁娈佃璁?寤虹珛涓?demo `nfapi.h` 瀵归綈鐨?Rust C ABI銆佺簿纭矾寰勫姩鎬?DLL backend 鍜?C probe ABI 鏍￠獙锛涘伐浣滃尯宸叉湁 Windows x64 绮剧‘璺緞 DLL owner 鍜屽崟绗﹀彿 `GetProcAddress` 瀛︿範鍘熷瀷锛岃嚜鍔ㄥ寲闂ㄧ閫氳繃锛屼絾姝ｅ紡鎵ц閫昏緫璇勫銆?0 涓繀闇€瀵煎嚭鐨勫師瀛愭牎楠屻€佸畬鏁?ABI/fake DLL/C probe 璇佹嵁灏氭湭瀹屾垚锛屼笖鏈惎鍔ㄩ┍鍔ㄣ€傛祴璇曪細size/alignment/offset銆乧alling convention銆佺己澶辩鍙枫€乁nicode/绌烘牸璺緞銆佺浉瀵硅矾寰勬嫆缁濆拰 Windows Release 鏋勫缓銆?- [ ] [P0] W02锛氬垎闃舵瀹炵幇椹卞姩 service 娉ㄥ唽/鍚姩/娉ㄩ攢銆丯FAPI filtering session銆乭andler 鍜岃鍒欑敓鍛藉懆鏈燂紱W02-a 璁捐宸叉洿鏂板苟纭锛氶噰鐢?xacc 鐨勫鍒?`.sys` + `nf_registerDriver`锛屾墿灞曞埌 `nf_init` + 16+2 鏃犻€昏緫 callback锛涢敊璇粺涓€ `Err(String)`锛孯ust 娉ㄩ噴浣跨敤涓枃銆俙main` 宸叉帴鍏ュ鍒躲€佹敞鍐屻€丷UNNING 绛夊緟銆丒nter 绛夊緟鍜屽仠姝?娉ㄩ攢/鍒犻櫎锛涘惎鍔?鍏抽棴娓呭崟锛堟湇鍔＄姸鎬併€佸惎鍔ㄧ被鍨嬨€両magePath銆侀┍鍔?SHA-256銆乣nfapi.dll` 璺緞銆佸叧闂畫鐣欐鏌ワ級宸插疄鐜帮紱ImagePath 瑙勮寖鍖栧拰娓呭崟鎺ュ叆宸插畬鎴愶紱`EnumServicesStatusExW` ABI/FFI銆佺浉鍏抽┍鍔ㄨ繃婊ゅ拰瀹藉瓧绗︿覆鍔╂墜宸插疄鐜帮紝鏋氫妇宸叉帴鍏ュ惎鍔ㄦ竻鍗曪紝`nf_init` 宸叉敞鍐岀┖鍥炶皟銆傛祴璇曪細fake NFAPI 涓ユ牸璋冪敤椤哄簭銆佹敞鍐?娉ㄩ攢澶辫触鍜岄噸璇曘€侀噸澶?start/stop銆佹瘡姝ュ洖婊氬強 callback 闈欐灞忛殰锛涚湡瀹?Windows 椹卞姩 smoke 涓洪檮鍔犺瘉鎹€?  - W02-a 宸插湪鐗╃悊涓绘満楠岃瘉绌哄洖璋冪殑姝ｅ父鍚仠銆傚畬鏁撮獙鏀跺緟鍔炪€傚湪鑾锋巿鏉冦€佸叿鏈夌鐞嗗憳鏉冮檺鐨?Windows 鐗╃悊涓绘満鎴?VM 涓婏紝楠岃瘉 A 鍚姩骞舵寔閿併€丅 鍦ㄨ闂┍鍔ㄨ祫婧愬墠琚嫆缁濄€丄 鎸?Enter 娓呯悊骞堕€€鍑恒€丅 閲嶈窇鎴愬姛锛屼互鍙婂惎鍔ㄥけ璐ュ悗鐨勫洖婊氥€傛瘮瀵瑰墠鍚庢湇鍔＄姸鎬併€侀┍鍔ㄦ枃浠跺搱甯屼笌娈嬬暀锛岀‘璁ら瀛樿祫婧愪繚鐣欙紝骞惰褰曢€€鍑虹爜鍜岀▼搴忔竻鐞嗙粨鏋溿€?- [ ] [P0] W03锛氬疄鐜?TCP/UDP/IP callback 杞崲銆佽繘绋嬭矾寰勮В鏋愩€乪ndpoint 鐘舵€佸拰鏁版嵁鎵€鏈夋潈澶嶅埗銆傛祴璇曪細Fake backend銆佺煭鐢熷懡鍛ㄦ湡 buffer銆佹湭鐭?endpoint銆佺姸鎬佺珵浜夊拰 panic 闅旂銆?- [ ] [P0] W04锛氬疄鐜?allow/post/drop/block/rewrite verdict 鍙?UDP/IP injection銆傛祴璇曪細姣忎釜杈撳叆鎭板ソ涓€涓粓鎬佸姩浣溿€佸湴鍧€杞崲銆乷ptions 寰€杩斿拰涓嬪眰閿欒浼犳挱銆?  - 姝ｅ父 CLI 宸叉帴閫氬浐瀹?demo DLL/SYS 鍝堝笇鐨勫彈鎺у師鐢?UDP 浼氳瘽銆傞厤缃灞備负鐗堟湰 1锛屽惈 `pid`銆乣target`銆乣peer`銆乣binding` 鍜屽唴宓?`policy`銆傝鍒欒寖鍥翠负鐩爣 PID 涓庡浐瀹?Host-Only Echo銆傚洓涓洖璋冩帴鍏ョ瓥鐣ュ涓伙紝鍏抽棴鍏堢Щ闄ゅ巶鍟?ID 鍒板疄渚嬬殑鏄犲皠锛屾暟鎹潰鎸夊疄渚嬪洖鏀剁姸鎬併€備娇鐢?`scripts/verify-native-udp.ps1 -ConfirmDriverTest` 楠岃瘉鐪熷疄椹卞姩涓?Host-Only 鍔犲瘑搴旂瓟澶瑰叿锛屽悓涓€婧愮鍙ｉ噸缁戝墠鍚庡悇鍥涙鍥炵亴锛岃繜鍒版棫鏄犲皠鍥炲寘琚嫆缁濓紝DLL 鍦?`nf_free` 鍚庡嵏杞姐€傛杞鐩栫嫭绔嬪姞瀵嗗绔紝Linux TUN 涓庣敓浜у埗鍝佺户缁緟楠屾敹銆?  - 鍥哄畾 demo 缁勫悎鐨勬櫘閫氬叆鍙ｅ凡鍦?Windows Host-Only 瀹為獙涓€氳繃鐪熷疄鍘熺敓 UDP銆佸姞瀵嗘暟鎹粡 SSH 涓户銆丩inux Release銆侀殧绂绘寔涔?TUN/SNAT 鍜屽師搴旂敤鍥炲寘楠岃瘉銆傜洰鏍囪繘绋嬮噸缁戝墠鍚庡悇鍥涘寘锛屽悓鍦板潃鍚岀鍙ｇ殑瀵圭収杩涚▼璧扮洿杩炪€侺inux 澶瑰叿浣跨敤鐙珛鎸傝浇鍜岀綉缁滃懡鍚嶇┖闂达紝闅旂 `/run` 鎵€鏈夋潈鐘舵€併€傚仠姝㈠悗纭 TUN 淇濈暀锛岄殢鍚庣敱澶瑰叿鎷嗛櫎 TUN 鍜?NAT 瑙勫垯銆傜鍙戦樁娈典粎璁板綍鐢ㄦ椂鍜屽瓧鑺傛暟銆侱NS 閫氳繃鍏变韩鏍稿績涓庣湡瀹?Linux TUN 鐨勪笓椤圭敤渚嬶紝鏅€?NFAPI 鍏ュ彛浠嶉檺鍒朵负鍥哄畾 UDP Echo 绔偣銆?  - `scripts/verify-native-udp.ps1 -ConfirmDriverTest -DirectUdp -LinuxBridgePath <path>` 楠岃瘉鍥哄畾 demo 缁勫悎涓?Linux Release 鐨勭洿鎺ュ姞瀵?UDP銆傜嫭绔?Windows EXE 閲嶇粦鍓嶅悗鍚勫洖鐏屽洓鍖咃紝鍚岀洰鐨勫鐓ц繘绋嬬洿杩炪€侶ost-Only 鎺ュ彛璁板綍鍔犲瘑璇锋眰鍜屽簲绛斿悇鍏寘锛岄殧绂?Echo 鏍稿涓ょ粍 SNAT 鏄犲皠銆係SH 鍙氦浠樼鍙戣褰曪紝澶瑰叿閫€鍑烘椂鎷嗛櫎瀹為獙 veth 鍜?Host-Only 杩囨护鍣ㄣ€?  - 鏅€?Windows 鍘熺敓 UDP 宸叉帴鍏ユ樉寮?SVX1 閰嶇疆锛屽鐢?UDP 绛栫暐銆佷簨浠跺敜閱掑拰绔偣鍥炵亴銆備笓椤归獙璇佽鐩?libsodium 瀛楄妭鍚戦噺銆佽璇佷笌缁戝畾鎷掔粷銆丮TU 杈圭晫鍜屽涓诲洖鐜€傚浐瀹?demo NFAPI 鐨?Host-Only 闅旂鑱旇皟閫氳繃鏃犻噸鍚熀绾垮拰涓夎疆 Linux Release 鍚岃褰曢噸鍚€傛瘡杞?10 Hz銆?20 鍖呭潎鍥炲埌鍘?Windows 搴旂敤 socket锛岄噸鍚墠鍚?TUN 鍜?iptables 蹇収涓€鑷淬€傝鐙珛鍔犲瘑 UDP 妯″紡銆?  - 鏅€?Windows 鍘熺敓 UDP 瀹炵幇鏄惧紡 stable-chacha 妯″紡锛屾部鐢ㄥ師鍔犲瘑瀛楄妭甯冨眬銆備笓椤归獙璇佽鐩栨寔涔呭簭鍙锋銆丩inux 鍙屽悜鍚戦噺銆佺粦瀹氫笌璁よ瘉銆佽烦鍙枫€侀噸澶嶅抚鍜屾鑰楀敖銆傚浐瀹?demo NFAPI 鑱斿悎楠屾敹浣跨敤 Linux 鎷ㄥ彂鐙崰涓婅娈碉紝50 pps 鍩虹嚎鍜屼笁杞湇鍔￠噸鍚垎鍒敹鍒?600銆?99銆?00銆?00 涓簲绛斻€俉indows 鍘熷簲鐢?socket 鎸佺画杩愯锛屼笅琛岀嚎涓婂簭鍙疯法娈碉紝鎸佷箙 TUN 涓?iptables 瑙勫垯涓€鑷淬€傝鐙珛鍔犲瘑 UDP 妯″紡銆?  - 鍚屼竴鑴氭湰鍔?`-Download` 楠岃瘉鐪熷疄 Windows EXE 缁忔櫘閫?SDK 鍘熺敓 UDP 涓嬭浇鍚堟垚鏂囦欢銆係DK 璺緞涓庡悓鍗忚鐩磋繛鍚勪笅杞戒笁浠?1 MiB 鏂囦欢锛岃惤鐩樺悗澶嶆牳 SHA-256锛汬ost-Only 鎶撳寘銆丯FAPI 鍥炵亴鍜?Linux TUN 鐩爣璁℃暟鑱斿悎楠岃瘉璺緞銆傚悶鍚愪粎瑕嗙洊 Host-Only銆?6 鍧楃獥鍙ｅ拰鏈湴鍐欑洏銆傛櫘閫?TCP 浼氳瘽浠嶅洜閫愭祦鍏抽棴銆両P 鍥炵亴鍙婂弻鍚?MTU 濂戠害鏈獙鏀惰€屾嫆缁濄€?  - `scripts/verify-udp-download-paths.ps1` 澧炲姞 200,000,000 瀛楄妭瀵圭収锛屼娇鐢ㄥ悓涓€ EXE 鍒嗗埆鎵ц NFAPI DIRECT銆丯FAPI PROXY 鍜岃８ UDP锛岃褰曟瘡娈垫敹榻愰€熺巼銆佽惤鐩樸€丼HA-256銆侀噸浼犲拰杩涚▼ CPU銆?6 鍧楃獥鍙ｄ笅 DIRECT 鍜?PROXY 鏀堕綈鏃堕棿鎺ヨ繎銆侾ROXY 鎵╄嚦 32 鍧楀悗鏀堕綈鏃堕棿绾﹀噺鍗娿€備复鏃惰瘖鏂褰曚簡宸ヤ綔绾跨▼绌洪棽绛夊緟鏃堕棿锛屾湭鏀瑰彉鐢熶骇浠ｇ爜銆?  - UDP 绛栫暐瀹夸富宸叉帴鏀朵袱鏂瑰悜鐨勬湁鐣岄槦鍒椾簨浠躲€傜洿杩?DNS 鍦?post 鑾锋帴鍙楀悗瀛︿範锛屽叧闂疄渚嬫椂娓呴櫎娴佺瓥鐣ャ€佸湴鍧€鏄犲皠涓庡湪閫?DNS锛屼繚鐣欏巻鍙茶褰曞拰閫€褰圭鍙ｃ€傚浐瀹?demo 缁勫悎鐨?`-UdpReuse` 涓夎疆鍚勫畬鎴愪竴鍖呭弻鍚?post 鍚庡嵆鏃惰鍐欙紝鍛戒腑鐩爣鍏抽棴鍥炶皟锛屽悓鐩殑瀵圭収闆跺洖璋冦€傝瘉鎹檺鏈夐檺鎺㈤拡銆傛甯稿叆鍙ｅ師鐢熷洖璋冦€佹寔缁悓 endpoint 澶嶇敤銆佸叧闂珵鎬佸拰 DLL 鍗歌浇浠嶅緟楠岃瘉銆傚弬鐓?`nfsdk` 鎻愪氦 `fd50ec45ff6d816c302a0bc713ba082290af7d9a` 鐨?`nfapi/nfapi.cpp` 涓?`nfapi/EventQueue.h`銆傛簮鐮佹爲闅忛檮 DLL 涓?demo 鍝堝笇涓嶅悓銆侺inux TUN 鑱旇皟鍦ㄧ鍙戝墠缃鏌ヨ秴鏃躲€?  - UDP 瑙勫垯鍒囩墖缂栬瘧鐗堟湰鍖?JSON锛屾寜 UDP 鍜?DNS 鍒嗙粍銆傞粦鍚嶅崟浼樺厛锛屽叾浠栬鍒欐寜浼樺厛绾у拰澹版槑椤哄簭鍖归厤銆傚崟瀹夸富淇濆瓨鏈€澶?4096 鏉℃櫘閫氭祦缁戝畾锛屾瘡杞悇澶勭悊涓€鏉℃櫘閫?UDP銆丏NS 鍜岄毀閬撳洖鍖呫€傚嚭鍙ｆ殏闄愬凡灏辩华涓婚毀閬撱€傞獙鏀惰鐩栦笉鍚岄厤缃€侀槦鍒楁弧銆佸悓 socket DNS 瑁佸喅銆佸洖鐏屽け璐ヤ笉瀛︿範鍜岄€€褰规祦鎷掓敹銆傚弬鐓?gxsdn2 `2a8da6fc492b2c3d184a7ea27f08fdfc28d80394` 鐨?`src/data_plane_server/netfilter_dispatch.rs` 闈為樆濉炲叆闃熷強 Full/Closed 杈圭晫銆傛湰鏈虹湡瀹炴帰閽堝凡鎺ョ瓥鐣ュ涓伙紝Linux 绛惧彂鍓嶇疆妫€鏌ヨ秴鏃讹紝姝ｅ父鍘熺敓鎺ョ浠嶅緟 endpoint 澶嶇敤涓?post 鎵€鏈夋潈楠岃瘉銆?- [ ] [P0] W05锛氬疄鐜?self-process allow銆乀CP connect銆乁DP connect/filter銆両CMP-as-IP rules 鍜?loopback 闃查€掑綊銆傛祴璇曪細瑙勫垯缁撴瀯 golden銆侀『搴忋€両Pv4/IPv6-mapped loopback銆?  - UDP 韬唤鍜岀瓥鐣ュ叆鍙ｅ悇鑷鐣?DNS 瀹归噺銆傜瓥鐣ュ眰鏅€氶鍖呬笌宸茶鍐宠浆鍙戝悇鏈?64 妲斤紝鎸夊噯鍏ュ簭澶勭悊宸插湪棣栧寘闃熷垪鐨勫悓娴佸寘锛屾弧鏃朵涪寮冨苟鎸夐槦鍒楄鏁般€傜ǔ瀹?Go `ff03d709d43db90cc2fe7bbedbfb3dd881e9064a` 鐨?`drivers/windows/netfilter/callbacks.go:886` 鍦?`:983` 鐨勬櫘閫氭祦缂撳瓨鍓嶅鐞?DNS銆傜‘瀹氭€ф祴璇?`policy_queue_saturation_is_independent_and_preserves_transition_order` 楠岃瘉涓夌被闃熷垪鐙珛婊℃嫆缁濆強璺ㄩ槦鍒楅『搴忋€傝鐘舵€佸瓧娈点€?  - 鏅€?Windows 鍏ュ彛鍦?UDP 绔偣韬唤鏍搁獙瀹屾垚涓旀棫鍖呭凡鎻愪氦鍚庯紝鐩存帴杩涘叆鐜版湁绛栫暐闃熷垪銆傛櫘閫氭祦娌跨敤浼氳瘽鍐呬簲鍏冪粍瑁佸喅锛孌NS 閫愪簨鍔″垽璺€傚弬鐓хǔ瀹?Go SDK `ff03d709d43db90cc2fe7bbedbfb3dd881e9064a` 鐨?`drivers/windows/netfilter/callbacks.go:454`銆乣:721`銆乣:983` 鍜?`udp_session.go:1171`銆傝嚜鍔ㄥ寲瑕嗙洊韬唤闃熷垪婊′笌鍏抽棴銆佸垏鎹㈤『搴忓拰瀹炰緥闅旂锛屾櫘閫?GUI 鍙敤 `SVPN_GUI_UDP_FLOW=1` 璺戦殧绂荤獊鍙戝苟璇诲彇鐘舵€佺閬撴寚鏍囥€?  - 鏅€?EXE 鐨勯粦鍚嶅崟浼樺厛銆乀CP 瑙勫垯瑁呮挙涓?UDP/ICMP 鍒嗘祦璁捐寰呯‘璁ゃ€傞獙鏀跺寘鎷鍒欓噸鍙犮€乀CP 棣栧寘鍜屽苟鍙戝叧闂€佹寜鐩爣鍑哄彛寰€杩斻€佸け璐ュ洖婊氬強鍏崇獥娓呯悊銆?- [ ] [P1] W06锛氬疄鐜拌繃婊や細璇濈湡瀹炲仴搴锋鏌ワ紝璇嗗埆鈥滄湇鍔?RUNNING銆乶f_init 鎴愬姛浣嗘棤 callback鈥濈殑鍋囧仴搴峰苟鍙帶鎭㈠銆傛祴璇曪細妯℃嫙 callback 榛戞礊銆侀噴鏀惧け璐ャ€侀噸缃拰鐘舵€佸彲瑙傛祴銆?- [ ] [P1] W07锛氬疄鐜?Windows route lease銆乽nderlay 闃查€掑綊銆丏NS cache 鏇存柊銆佺綉缁滃彉鍖栧拰 crash journal 鎭㈠銆傛祴璇曪細璺敱鍐茬獊銆侀噸澶?lease銆佽繘绋嬪穿婧冩仮澶嶅拰鍒囩綉銆?- [ ] [P1] W08锛氬疄鐜?Windows service/CLI銆佷紭鍏堢骇銆侀厤缃€佹棩蹇椼€佽祫浜у彂鐜板拰纭畾鎬у仠姝€傛祴璇曪細鍙傛暟浼樺厛绾с€佹湇鍔℃帶鍒躲€佽矾寰勭┖鏍?Unicode 鍜?shutdown timeout銆?  - 鍙屽嚮鍚姩瀛愰樁娈靛凡璁板綍鍚岀洰褰曡祫浜с€乁AC 鍜屽叧绐楁竻鐞嗚璁★紝寰呯‘璁ゅ悗鎸?W08-T01 鑷?W08-T03 瀹炴柦銆?- [ ] [P2] W09锛氬疄鐜版寮忛┍鍔ㄥ畨瑁呫€佸崌绾с€佸嵏杞姐€佺増鏈?鏉冮檺/绛惧悕妫€鏌ワ紱demo 椹卞姩浠呬緵寮€鍙戦獙璇併€傛祴璇曪細VM 蹇収鐭╅樀銆佸洖婊氬拰缂哄け椹卞姩涓嶅奖鍝嶉潪椹卞姩鍛戒护銆?
+### 7.8 鍙娴嬫€с€佽皟璇曞拰涓婃姤
 
-- [ ] [P1] I01：实现有界 IPC frame、session、request/callback 顺序、ACK-paced 流控、重连和关闭。测试：拆帧/粘帧、超限、ACK 丢失、重连和取消。
-- [ ] [P1] I02：定义 `InitSdk`、`ExitSdk`、`StartAcc`、`StopAcc`、`AreYouOk`、`OnNetworkChange`、`UpdateAccToken`、`GetAccInfo`、`GetAccDetail`。测试：参数数目/类型、错误码、回调顺序和 JSON golden。
-- [ ] [P1] I03：实现 Ready、状态变化、Token、消息 handler 等服务回调。测试：一次性、顺序、接收方消失和重入。
-- [ ] [P2] I04：补齐节点延迟、智能 block/redirect、检测修复、游戏流量历史和远程调试 IPC。测试：分页、筛选、稳定错误码和兼容编码。
+- [ ] [P1] O01锛氬疄鐜版湁鐣岃繛鎺ヨ褰曘€乫irst-failure-wins銆佽繘绋嬨€乫low銆乼arget銆乺oute銆佸崗璁拰缁堟€併€傛祴璇曪細鎵€鏈夋彁鍓嶈繑鍥炪€佸閲?LRU銆乧lear銆佸苟鍙戝拰閿欒涓嶈瑕嗙洊銆?- [ ] [P1] O02锛氬疄鐜?runtime銆乹ueue銆乸acket/byte銆乨rop/reject銆乴atency銆乬eneration 鍜?driver 鎸囨爣蹇収銆傛祴璇曪細闈欐鐐瑰畧鎭掋€侀ケ鍜屻€乨elta銆佷唬闄呮竻鐞嗗拰鏃犻珮鍩烘暟 label銆?- [ ] [P1] O03锛氬疄鐜版湰鍦?debug HTTP API锛氱姸鎬併€佽繛鎺ャ€佽鍒欍€佹暟鎹潰鍜屾棩蹇楋紱璁块棶鎺у埗涓庤緭鍑鸿浆涔変繚鎸佹槑纭€傛祴璇曪細schema golden銆佸垎椤点€佽繃婊ゃ€佸苟鍙戞洿鏂板拰 HTML/JSON 杞箟銆?- [ ] [P2] O04锛氬疄鐜伴棶棰樿瘖鏂寘锛歮anifest銆佹棩蹇椼€侀厤缃憳瑕併€佽繛鎺?鎸囨爣蹇収鍜屽彲閫?PCAPNG锛涙帓闄ゅ瘑閽ュ拰鐪熷疄鐢ㄦ埛 payload銆傛祴璇曪細鍙鐜板綊妗ｃ€佸閲忋€佸彇娑堛€佹竻鐞嗗拰鑴辨晱銆?- [ ] [P2] O05锛氬疄鐜?generation-scoped debug 閰嶇疆鍘熷瓙鏇存柊鍜岃繙绋嬭皟璇曘€傛祴璇曪細鏃㈡湁 flow 涓嶅彉銆佹柊 flow 鐢熸晥銆佹潈闄愬拰杩囨湡銆?- [ ] [P2] R01锛氬疄鐜?GACS `gxsdn/user/report` typed lifecycle銆佽繛鎺?ACK/traffic/down-loss/device/reconnect 涓婃姤銆傛祴璇曪細wire/signature golden銆侀噸璇曘€侀槦鍒楁弧鍜?final report銆?- [ ] [P2] R02锛氬疄鐜?`accel_lan_report` schema銆佺鍚嶃€佹湁鐣?worker銆丄CK/keepalive/downstat 鑱氬悎銆傛祴璇曪細鍥哄畾搴忓垪銆佽仛鍚堝畧鎭掋€乺eplacement 鍜?endpoint 澶辫触銆?
+### 7.9 澶氬钩鍙版墿灞?
+- [ ] [P2] M01锛氭娊璞?host packet FD/virtual NIC 杈圭晫锛岀‘淇濅笟鍔＄瓥鐣ュ拰鏁版嵁闈笉澶嶅埗鍒板钩鍙?adapter銆傛祴璇曪細鍏变韩鏍稿績涓€鑷存€у拰婧愮爜绾︽潫銆?- [ ] [P2] M02锛欰ndroid JNI銆乂pnService RawFd銆乻ocket protect/bind銆佺綉缁滃垏鎹㈠拰 `.so` 浜や粯銆傛祴璇曪細host fake銆丣NI contract銆丄ndroid instrumentation 鍜岀湡鏈虹煩闃点€?- [ ] [P2] M03锛歩OS/macOS RawFd/UTUN銆丯etwork.framework 璺緞銆乆CFramework 鍜?Objective-C facade銆傛祴璇曪細C ABI銆乻imulator/device build銆乶etwork change 鍜岀湡鏈虹煩闃点€?- [ ] [P2] M04锛歮acOS PCAP 灞€鍩熺綉涓绘満鍔犻€熴€丄RP/ICMP銆佺綉鍗″彂鐜般€侀潪闃诲 RX/TX 鍜?crash-safe 閰嶇疆銆傛祴璇曪細pcap adapter fake銆乫rame golden銆佸€欓€夋晠闅滈殧绂诲拰鎬ц兘 A/B銆?- [ ] [P2] M05锛氫骇鍝佺‘璁ゅ悗澧炲姞 Linux TUN/NFQUEUE 鎴栧叾浠栨崟鑾风粍鍚堛€傛祴璇曪細network namespace E2E銆佽矾鐢辨仮澶嶅拰鍙戣鍖呭畨瑁呫€?
+### 7.10 鏋勫缓銆佹祴璇曚笌鍙戝竷
 
-### 7.4 加速控制面
-
-- [ ] [P1] L01：实现 StartAcc 配置解析、服务端补全、主/redirect target catalog 和不可变 AccelerationPlan。测试：多 target、缺失目标、重复 key 和服务失败。
-- [ ] [P1] L02：实现节点 API、节点探测、UDP→可选 KCP→TCP 的有界 fallback、粘性选择和健康状态。测试：超时预算、部分失败、全部失败和恢复。
-- [ ] [P1] L03：实现 access token 更新、进度、稳定错误码和状态快照。测试：更新竞态、过期 token、首错保留。
-- [ ] [P1] L04：实现 Windows 网络变化时保留 logical generation、更新物理 route/socket 或安全 replacement。测试：重复事件、旧事件、变化中 stop 和回滚。
-- [ ] [P2] L05：实现附加 CA 下载、验签、动态轮换和旧 generation 隔离。测试：签名错误、过期、并发更新和回滚。
-
-### 7.5 包、Flow、Netstack 与 Tunnel
-
-- [ ] [P0] D01：实现带 headroom 的池化 PacketBuffer、就地 prepend/consume 和包数/字节双容量批次。测试：生命周期、复用、容量、headroom、跨线程所有权和池耗尽。
-- [ ] [P0] D02：实现 IPv4/TCP/UDP/ICMP 解析、构造、校验和、MTU 和畸形包拒绝。测试：golden、边界、property 和 fuzz。
-- [ ] [P0] D03：实现五元组、flow instance/epoch、metadata、pending resolution、sticky binding 和 generation barrier。测试：同五元组重用、迟到结果、容量、顺序 flush。
-- [ ] [P0] D04：实现 8 字节 legacy VPN codec、session/next-node 组合和精确 header 回显。测试：已知字节向量、未知 flags、错误 magic/protocol/长度、round-trip、fuzz。
-- [ ] [P0] D05：实现 UDP tunnel transport、发送/接收 actor、超时、重连、回程路由和停止。测试：本地 fake peer、断网、错误 peer、乱序、旧 generation 和关闭。
-- [ ] [P0] D06：实现 UDP 上行构包、decision cache、downlink 拆包和 NFAPI endpoint 回灌。测试：Direct/Block/Proxy、每包 exactly-once verdict、options 保留、未知 session。
-- [ ] [P1] D07：实现 smoltcp TCP shards、localserver、complete-IP tunnel、Direct TCP 和有界背压。测试：握手、重传、双向字节、FIN/RST、半关闭、队列 Full 和超时。
-- [ ] [P1] D08：实现 ICMP echo/session 和回灌；进程归属不能证明时 Direct。测试：id 匹配、checksum、未知 session、缺失身份和旧代。
-- [ ] [P1] D09：实现 IPv4 分片重组、首片 metadata、TTL、容量、乱序和重叠片策略。测试：乱序、重复、重叠、缺片、超时、攻击容量。
-- [ ] [P1] D10：实现 peer NAT、发送失败还原原视图和精确 target 关联。测试：双向改写、checksum、redirect 隔离和失败返还所有权。
-- [ ] [P2] D11：实现 TCP/UDP 多 underlay、有界公平合并、去重、lane-local fault 和共享回包。测试：跨 lane 重复、单 lane 故障、公平性和容量。
-- [ ] [P2] D12：实现 KCP/FEC、动态 parity、三 socket actor、reconnect 和可选双通道。测试：丢包矩阵、乱序、FEC golden、socket 黑洞、服务重启和性能基准。
-- [ ] [P2] D13：实现 IPv6 数据面、Happy Eyeballs 和 IPv6 Fake-IP。测试：双栈决策、IPv6 checksum、fallback 和地址租约。
-
-### 7.6 DNS、HTTP、CDN、SOCKS5
-
-- [ ] [P1] N01：实现 UDP/TCP Proxy DNS codec、transaction correlation、CNAME、TTL/LRU、single-flight、源端口租约和 generation 隔离。测试：并发、端口冲突、错误 transaction、取消、缓存过期和重绑。
-- [ ] [P1] N02：统一 NFAPI UDP、TCP DNS 和内部 DNS 的 transaction 级观测预算。测试：请求/响应配对、无响应、重复响应、容量和统计守恒。
-- [ ] [P2] N03：实现 SOCKS5 TCP CONNECT、认证、可选 TLS、健康监督和 fallback。测试：RFC wire golden、认证失败、TLS 校验、超时和 fallback 耗尽。
-- [ ] [P2] N04：实现 HTTP forward proxy、CONNECT、HTTPS MITM、证书 owner 和 HTTP/1.1 上游池。测试：keep-alive、chunked、超时、池容量、取消、证书错误。
-- [ ] [P2] N05：实现 CDN 鉴权、请求头、回源、频控和 590–593 来源标记。测试：签名 golden、频控、禁止回源、取消和 header 兼容。
-- [ ] [P2] N06：实现 Fake-IP DNS 租约、DNS 应答改写和精确 flow NAT。测试：租约冲突、过期、反向映射、跨 generation 和容量。
-- [ ] [P2] N07：补齐 SOCKS5 UDP、直连 UDP 和其他 proxy protocol。测试：UDP associate、fragment 拒绝、回程关联和关闭。
-
-### 7.7 Windows 驱动与平台组合
-
-- [ ] [P0] W01：按 [Windows NFAPI 动态加载阶段设计](windows-driver-loader-design.md) 建立与 demo `nfapi.h` 对齐的 Rust C ABI、精确路径动态 DLL backend 和 C probe ABI 校验；工作区已有 Windows x64 精确路径 DLL owner 和单符号 `GetProcAddress` 学习原型，自动化门禁通过，但正式执行逻辑评审、10 个必需导出的原子校验、完整 ABI/fake DLL/C probe 证据尚未完成，且未启动驱动。测试：size/alignment/offset、calling convention、缺失符号、Unicode/空格路径、相对路径拒绝和 Windows Release 构建。
-- [ ] [P0] W02：按 [Windows NFAPI 动态加载阶段设计](windows-driver-loader-design.md)、[xacc NFAPI 执行逻辑对照](nfapi-lifecycle-reference.md) 和 [可恢复 VM 验收清单](vm-acceptance-checklist.md) 分阶段实现驱动 service 注册/启动/注销、NFAPI filtering session、handler 和规则生命周期；W02-a 设计已更新并确认：采用 xacc 的复制 `.sys` + `nf_registerDriver`，扩展到 `nf_init` + 16+2 无逻辑 callback；错误统一 `Err(String)`，Rust 注释使用中文。`main` 已接入复制、注册、RUNNING 等待、Enter 等待和停止/注销/删除；启动/关闭清单（服务状态、启动类型、ImagePath、驱动 SHA-256、`nfapi.dll` 路径、关闭残留检查）已实现；ImagePath 规范化和清单接入已完成；`EnumServicesStatusExW` ABI/FFI、相关驱动过滤和宽字符串助手已实现，枚举函数和清单接入待下一轮。`nf_init`/callback 尚未实现。测试：fake NFAPI 严格调用顺序、注册/注销失败和重试、重复 start/stop、每步回滚及 callback 静止屏障；真实 driver VM smoke 为附加证据。
-- [ ] [P0] W03：实现 TCP/UDP/IP callback 转换、进程路径解析、endpoint 状态和数据所有权复制。测试：Fake backend、短生命周期 buffer、未知 endpoint、状态竞争和 panic 隔离。
-- [ ] [P0] W04：实现 allow/post/drop/block/rewrite verdict 及 UDP/IP injection。测试：每个输入恰好一个终态动作、地址转换、options 往返和下层错误传播。
-- [ ] [P0] W05：实现 self-process allow、TCP connect、UDP connect/filter、ICMP-as-IP rules 和 loopback 防递归。测试：规则结构 golden、顺序、IPv4/IPv6-mapped loopback。
-- [ ] [P1] W06：实现过滤会话真实健康检查，识别“服务 RUNNING、nf_init 成功但无 callback”的假健康并可控恢复。测试：模拟 callback 黑洞、释放失败、重置和状态可观测。
-- [ ] [P1] W07：实现 Windows route lease、underlay 防递归、DNS cache 更新、网络变化和 crash journal 恢复。测试：路由冲突、重复 lease、进程崩溃恢复和切网。
-- [ ] [P1] W08：实现 Windows service/CLI、优先级、配置、日志、资产发现和确定性停止。测试：参数优先级、服务控制、路径空格/Unicode 和 shutdown timeout。
-- [ ] [P2] W09：实现正式驱动安装、升级、卸载、版本/权限/签名检查；demo 驱动仅供开发验证。测试：VM 快照矩阵、回滚和缺失驱动不影响非驱动命令。
-
-### 7.8 可观测性、调试和上报
-
-- [ ] [P1] O01：实现有界连接记录、first-failure-wins、进程、flow、target、route、协议和终态。测试：所有提前返回、容量 LRU、clear、并发和错误不被覆盖。
-- [ ] [P1] O02：实现 runtime、queue、packet/byte、drop/reject、latency、generation 和 driver 指标快照。测试：静止点守恒、饱和、delta、代际清理和无高基数 label。
-- [ ] [P1] O03：实现本地 debug HTTP API：状态、连接、规则、数据面和日志；访问控制与输出转义保持明确。测试：schema golden、分页、过滤、并发更新和 HTML/JSON 转义。
-- [ ] [P2] O04：实现问题诊断包：manifest、日志、配置摘要、连接/指标快照和可选 PCAPNG；排除密钥和真实用户 payload。测试：可复现归档、容量、取消、清理和脱敏。
-- [ ] [P2] O05：实现 generation-scoped debug 配置原子更新和远程调试。测试：既有 flow 不变、新 flow 生效、权限和过期。
-- [ ] [P2] R01：实现 GACS `gxsdn/user/report` typed lifecycle、连接/ACK/traffic/down-loss/device/reconnect 上报。测试：wire/signature golden、重试、队列满和 final report。
-- [ ] [P2] R02：实现 `accel_lan_report` schema、签名、有界 worker、ACK/keepalive/downstat 聚合。测试：固定序列、聚合守恒、replacement 和 endpoint 失败。
-
-### 7.9 多平台扩展
-
-- [ ] [P2] M01：抽象 host packet FD/virtual NIC 边界，确保业务策略和数据面不复制到平台 adapter。测试：共享核心一致性和源码约束。
-- [ ] [P2] M02：Android JNI、VpnService RawFd、socket protect/bind、网络切换和 `.so` 交付。测试：host fake、JNI contract、Android instrumentation 和真机矩阵。
-- [ ] [P2] M03：iOS/macOS RawFd/UTUN、Network.framework 路径、XCFramework 和 Objective-C facade。测试：C ABI、simulator/device build、network change 和真机矩阵。
-- [ ] [P2] M04：macOS PCAP 局域网主机加速、ARP/ICMP、网卡发现、非阻塞 RX/TX 和 crash-safe 配置。测试：pcap adapter fake、frame golden、候选故障隔离和性能 A/B。
-- [ ] [P2] M05：产品确认后增加 Linux TUN/NFQUEUE 或其他捕获组合。测试：network namespace E2E、路由恢复和发行包安装。
-
-### 7.10 构建、测试与发布
-
-- [ ] [P0] B01：固定 Rust toolchain、Cargo.lock、依赖来源和许可证审计。测试：离线/锁定构建和依赖策略检查。
-- [ ] [P0] B02：CI 执行 fmt、Release Clippy、workspace all-features tests、Windows release build 和文档链接检查。测试：CI 脚本自身 fixture。
-- [ ] [P0] B03：建立单元、contract/golden、组件、集成、故障注入、源码约束、fuzz、benchmark、driver VM E2E 分层体系。测试：为测试编排器提供成功、失败、超时、取消和清理 fixture。
-- [ ] [P1] B04：建立可复现 Windows zip/MSI 或服务包、版本、哈希、SBOM 和安装/卸载验证。测试：干净 VM 安装、升级、回滚。
-- [ ] [P1] B05：建立吞吐、CPU、RSS、queue、drop、P95/P99 延迟和长时 soak 门禁。测试：固定负载 Release A/B；结果关联 commit。
-- [ ] [P1] B06：正式发布前完成 NetFilter 商业授权与 Microsoft 驱动签名流程；demo 驱动有连接/socket 数量限制，不能作为生产制品。测试：CI 校验驱动版本、哈希、签名链、授权制品来源和禁止 demo 资产进入生产包。
-
-## 8. 自动化测试总策略
-
-### 8.1 默认门禁
+- [ ] [P0] B01锛氬浐瀹?Rust toolchain銆丆argo.lock銆佷緷璧栨潵婧愬拰璁稿彲璇佸璁°€傛祴璇曪細绂荤嚎/閿佸畾鏋勫缓鍜屼緷璧栫瓥鐣ユ鏌ャ€?- [ ] [P0] B02锛欳I 鎵ц fmt銆丷elease Clippy銆亀orkspace all-features tests銆乄indows release build 鍜屾枃妗ｉ摼鎺ユ鏌ャ€傛祴璇曪細CI 鑴氭湰鑷韩 fixture銆?- [ ] [P0] B03锛氬缓绔嬪崟鍏冦€乧ontract/golden銆佺粍浠躲€侀泦鎴愩€佹晠闅滄敞鍏ャ€佹簮鐮佺害鏉熴€乫uzz銆乥enchmark銆乨river VM E2E 鍒嗗眰浣撶郴銆傛祴璇曪細涓烘祴璇曠紪鎺掑櫒鎻愪緵鎴愬姛銆佸け璐ャ€佽秴鏃躲€佸彇娑堝拰娓呯悊 fixture銆?- [ ] [P1] B04锛氬缓绔嬪彲澶嶇幇 Windows zip/MSI 鎴栨湇鍔″寘銆佺増鏈€佸搱甯屻€丼BOM 鍜屽畨瑁?鍗歌浇楠岃瘉銆傛祴璇曪細骞插噣 VM 瀹夎銆佸崌绾с€佸洖婊氥€?- [ ] [P1] B05锛氬缓绔嬪悶鍚愩€丆PU銆丷SS銆乹ueue銆乨rop銆丳95/P99 寤惰繜鍜岄暱鏃?soak 闂ㄧ銆傛祴璇曪細鍥哄畾璐熻浇 Release A/B锛涚粨鏋滃叧鑱?commit銆?- [ ] [P1] B06锛氭寮忓彂甯冨墠瀹屾垚 NetFilter 鍟嗕笟鎺堟潈涓?Microsoft 椹卞姩绛惧悕娴佺▼锛沝emo 椹卞姩鏈夎繛鎺?socket 鏁伴噺闄愬埗锛屼笉鑳戒綔涓虹敓浜у埗鍝併€傛祴璇曪細CI 鏍￠獙椹卞姩鐗堟湰銆佸搱甯屻€佺鍚嶉摼銆佹巿鏉冨埗鍝佹潵婧愬拰绂佹 demo 璧勪骇杩涘叆鐢熶骇鍖呫€?
+## 8. 鑷姩鍖栨祴璇曟€荤瓥鐣?
+### 8.1 榛樿闂ㄧ
 
 ```powershell
 cargo fmt --all -- --check
@@ -352,81 +130,35 @@ cargo test --release --workspace --all-features
 cargo build --release --workspace --all-features
 ```
 
-### 8.2 测试层次
+### 8.2 娴嬭瘯灞傛
 
-1. **单元测试**：纯 parser、codec、policy、state machine、checksum、容量算法。
-2. **Contract/Golden**：8 字节协议、NFAPI ABI、配置、IPC、错误码及参考实现字节样本。
-3. **组件测试**：Fake NFAPI、Fake clock、Fake process resolver、Fake tunnel、Fake node API。
-4. **本地集成测试**：真实 loopback UDP/TCP socket 和本地 fake VPN server；默认不访问公网。
-5. **故障注入**：每个新增失败分支至少覆盖单包失败、flow/session 终止、generation 失败、重试耗尽和关闭失败中适用的级别。
-6. **Fuzz/property**：协议/IP/DNS/IPC parser 不 panic、不越界，并满足 round-trip 不变量。
-7. **性能测试**：Release 模式固定包大小、连接数、队列和线程数，记录吞吐、CPU、RSS、队列占用、丢弃和尾延迟。
-8. **真实驱动 E2E**：专用 Windows VM、管理员权限、串行执行、恢复快照；不进入普通无特权测试套件。
+1. **鍗曞厓娴嬭瘯**锛氱函 parser銆乧odec銆乸olicy銆乻tate machine銆乧hecksum銆佸閲忕畻娉曘€?2. **Contract/Golden**锛? 瀛楄妭鍗忚銆丯FAPI ABI銆侀厤缃€両PC銆侀敊璇爜鍙婂弬鑰冨疄鐜板瓧鑺傛牱鏈€?3. **缁勪欢娴嬭瘯**锛欶ake NFAPI銆丗ake clock銆丗ake process resolver銆丗ake tunnel銆丗ake node API銆?4. **鏈湴闆嗘垚娴嬭瘯**锛氱湡瀹?loopback UDP/TCP socket 鍜屾湰鍦?fake VPN server锛涢粯璁や笉璁块棶鍏綉銆?5. **鏁呴殰娉ㄥ叆**锛氭瘡涓柊澧炲け璐ュ垎鏀嚦灏戣鐩栧崟鍖呭け璐ャ€乫low/session 缁堟銆乬eneration 澶辫触銆侀噸璇曡€楀敖鍜屽叧闂け璐ヤ腑閫傜敤鐨勭骇鍒€?6. **Fuzz/property**锛氬崗璁?IP/DNS/IPC parser 涓?panic銆佷笉瓒婄晫锛屽苟婊¤冻 round-trip 涓嶅彉閲忋€?7. **鎬ц兘娴嬭瘯**锛歊elease 妯″紡鍥哄畾鍖呭ぇ灏忋€佽繛鎺ユ暟銆侀槦鍒楀拰绾跨▼鏁帮紝璁板綍鍚炲悙銆丆PU銆丷SS銆侀槦鍒楀崰鐢ㄣ€佷涪寮冨拰灏惧欢杩熴€?8. **鐪熷疄椹卞姩 E2E**锛氳幏鎺堟潈鐨?Windows 涓绘満鎴?VM銆佺鐞嗗憳鏉冮檺銆佷覆琛屾墽琛屽苟鏍稿娓呯悊缁撴灉锛涗笉杩涘叆鏅€氭棤鐗规潈娴嬭瘯濂椾欢銆?
+### 8.3 娴嬭瘯纭畾鎬ц姹?
+- 浣跨敤 fake clock 鎴栨樉寮忎簨浠讹紝涓嶇敤浠绘剰 sleep 绛夊緟鐘舵€佸彉鍖栥€?- 寮傛娴嬭瘯蹇呴』绛夊緟瀹為檯娑堣垂銆佺姸鎬佽縼绉绘垨 join 瀹屾垚锛屼笉鑳藉彧鏂█鍏ラ槦鎴愬姛銆?- 闇€瑕佸叏灞€ NFAPI owner 鐨勬祴璇曚覆琛屽寲璇?owner锛岃€屼笉鏄檷浣庢暣涓祴璇曞浠跺苟鍙戙€?- 娴嬭瘯浜х敓鐨勯┍鍔ㄣ€乻ocket銆佽矾鐢便€佷复鏃堕厤缃拰瀛愯繘绋嬪繀椤诲湪鎴愬姛銆佸け璐ャ€佽秴鏃跺拰鍙栨秷鏃舵竻鐞嗐€?- 鐪熷疄鍏綉 echo銆佺湡瀹?VPN server銆佺鍚嶉┍鍔ㄥ拰浜哄伐 UI 楠屾敹鏄檮鍔犺瘉鎹紝涓嶈兘鏇夸唬鏈湴鑷姩鍖栨柇瑷€銆?
+## 9. 瀹屾垚瀹氫箟
 
-### 8.3 测试确定性要求
+涓€涓姛鑳藉彧鏈夊悓鏃舵弧瓒充笅鍒楁潯浠舵墠鍙爣璁板畬鎴愶細
 
-- 使用 fake clock 或显式事件，不用任意 sleep 等待状态变化。
-- 异步测试必须等待实际消费、状态迁移或 join 完成，不能只断言入队成功。
-- 需要全局 NFAPI owner 的测试串行化该 owner，而不是降低整个测试套件并发。
-- 测试产生的驱动、socket、路由、临时配置和子进程必须在成功、失败、超时和取消时清理。
-- 真实公网 echo、真实 VPN server、签名驱动和人工 UI 验收是附加证据，不能替代本地自动化断言。
+1. 璁捐鍜屽吋瀹硅涓哄凡璁板綍锛屾棤鍏抽敭姝т箟銆?2. 姝ｅ父璺緞銆佽竟鐣屽拰鏂板澶辫触鍒嗘敮閮芥湁鑷姩鍖栨祴璇曘€?3. 鐢熶骇閿欒娌℃湁琚潤榛樿浆鎴愭垚鍔熴€丒OF銆侀粯璁ゅ€兼垨鏃犳潯浠?fallback銆?4. 闃熷垪銆佺紦瀛樸€乻ession銆乸acket bytes 鍜岃瘖鏂瓨鍌ㄦ湁鏄庣‘纭笂闄愩€?5. 鍚姩澶辫触銆佸仠姝€佸彇娑堝拰 panic 涓嶉仐鐣欎换鍔°€乨river callback銆乻ocket銆佽矾鐢辨垨涓存椂鏂囦欢銆?6. 閫傜敤鐨?fmt銆丆lippy銆佹祴璇曘€佹瀯寤恒€侀泦鎴愬拰鎬ц兘闂ㄧ閫氳繃銆?7. 鏂囨。鐘舵€併€佸閮ㄨ涓哄拰娴嬭瘯璇佹嵁鍦ㄥ悓涓€鎻愪氦涓洿鏂般€?
+## 10. 宸茬煡椋庨櫓涓庡緟纭浜嬮」
 
-## 9. 完成定义
+1. **Rust 宸ュ叿閾剧己澶?*锛氳皟鐮旀満鍣ㄥ綋鍓?PATH 涓病鏈?`rustc`/`cargo`锛涘缓璁榻?xacc 鐨?Rust `1.96.0`锛屽畨瑁呭悗鍐嶅紑濮?S1銆?2. **鍙傝€冨熀绾夸笉鍙鐜?*锛歝lient-cpp 鍏抽敭鍗忚鍜岄┍鍔ㄦ枃浠朵綅浜庤剰宸ヤ綔鍖猴紱蹇呴』鍏堢敓鎴愪粨搴撳唴榛勯噾 fixture銆?3. **鍗忚涓ユ牸搴﹀樊寮?*锛欳++ codec 涓庡崗璁枃妗ｅ IHL/total length 鐨勬鏌ヤ笉涓€鑷达紝寤鸿閲囩敤涓ユ牸瑙ｆ瀽骞舵樉寮忕‘璁ゃ€?4. **ICMP 杩涚▼褰掑睘**锛氬綋鍓嶆病鏈夊凡璇佹槑鍙潬鐨?NFAPI IP callback PID 鏄犲皠锛涙湭瑙ｅ喅鍓嶅彧鑳?Direct銆?5. **demo 椹卞姩闄愬埗**锛氳繃婊?TCP/UDP 鏁伴噺杈惧埌 demo 涓婇檺鍚庡彲鑳借閲嶅惎绯荤粺鎵嶈兘鎭㈠锛涙祴璇曞彲鍦ㄨ幏鎺堟潈鐨?Windows 涓绘満鎴?VM 涓婃墽琛岋紝鐢熶骇闇€瑕佹寮忔巿鏉冦€?6. **椹卞姩绛惧悕**锛氭渶缁堢敤鎴风幆澧冮渶瑕佸井杞鍙殑 kernel driver signing 娴佺▼銆?7. **澶辫触绛栫暐**锛氶渶瑕佹渶缁堢‘璁ゆ櫘閫?Proxy 鍑嗗叆澶辫触鏄惁 fail-open锛屼互鍙?`must_proxy`/Block 鏄惁涓€寰?fail-closed銆?8. **鎺у埗闈㈡潵婧?*锛氶渶瑕佺‘璁?VPN server銆乻ession ID銆乶ext-node ID銆乼oken 鍜岃妭鐐瑰垪琛ㄦ潵鑷潤鎬侀厤缃繕鏄湇鍔＄ API銆?9. **瀹屾暣 xacc 鑼冨洿**锛氭湰鏂囦欢宸茬撼鍏ュ叾涓昏鐢熶骇鑳藉姏锛屼絾 P2 鑳藉姏涓嶅簲闃诲棣栫増鍩虹 VPN 瀹㈡埛绔氦浠樸€?
+## 11. 鏇存柊璁板綍
 
-一个功能只有同时满足下列条件才可标记完成：
+- 2026-11-27锛氭樉寮?CLI 娴嬭瘯妯″紡閫氳繃鍗曞寘鐪熷疄 NFAPI銆佸姞瀵?UDP銆丩inux 闅旂 TUN/NAT/Echo 鍙婂師搴旂敤鍥炵亴楠屾敹銆傞殧绂婚澏鏈鸿鏁颁负 1锛岀埗杩涚▼璐熷鐓ч浂鍥炶皟锛屼复鏃舵湇鍔′笌鐩戝惉宸叉竻鐞嗐€傜敓浜у寲鍙婂師鐢?TCP 鑱旇皟浠嶅紑鏀俱€傝鐪熷疄 NFAPI 鎺㈤拡銆?
+- 2026-11-27锛氱嫭绔嬪瓙杩涚▼鐨?PID 鍔犵洰鏍囩鐐硅鍒欏懡涓湡瀹?UDP 涓?TCP connect-request銆俇DP 鍑虹珯鏂瑰悜鏀跺埌 1/0 娆℃敹鍙戝洖璋冿紝鏂瑰悜瀛楁涓洪浂鏃朵负 1/1銆傛帶鍒剁嚎绋嬩娇鐢ㄥ浐瀹氬壇鏈欢杩?UDP post锛屽簲鐢ㄦ敹鍒板洖鏄俱€傜埗杩涚▼璐熷鐓ч浂鍥炶皟銆備簲缁勫楠屽強鐙珛鍔犲瘑 TUN 鍥炲綊閫氳繃锛屾甯?CLI 涓庡師鐢?TUN 鑱旀帴浠嶅緟瀹屾垚銆傝鐪熷疄 NFAPI 鎺㈤拡銆?
+- 2026-11-27锛氱墿鐞嗘満 Host-Only Echo 楠岃瘉浜嗛缁戝畾 TCP 浜斿厓缁勫彧璇诲強闃绘柇鍚庡師鏍?post锛屽弻鍚戝洖璋冨悇 4 娆★紝鍒濆 SYN 1 娆★紝璐熷鐓ч浂鍥炶皟銆俇DP socket 涓?TCP connect-request 灏氭湭鍛戒腑銆備复鏃舵湇鍔″凡鍋滅敤鍒犻櫎锛岄瀛?SYS 鍝堝笇涓庣浉鍏虫湇鍔″揩鐓т竴鑷淬€傝鐪熷疄 NFAPI 鎺㈤拡銆?
+- 2026-11-27锛氱墿鐞?Windows 涓绘満鐢ㄦ竻鍗曞浐瀹氳祫浜ч獙璇?`netfilter2` 姝ｅ父鍚仠銆傜┖鍥炶皟鍏ュ彛杈惧埌 RUNNING锛岄€€鍑虹爜 0锛屾湇鍔℃仮澶嶄负涓嶅瓨鍦紝棰勫瓨 SYS 鍝堝笇鍜岀浉鍏虫湇鍔￠泦鍚堝墠鍚庝竴鑷淬€傞娆?SCM 鏋氫妇杩斿洖 1783锛屾寜 Windows API 鐨?256 KiB 缂撳啿涓婇檺淇鍚庯紝绗簩娆￠獙鏀跺垪鍑?11 涓棦鏈夌浉鍏抽┍鍔ㄣ€傛祦閲忚鍒欍€佸師鐢熷洖鐏屽強澶辫触娓呯悊楠屾敹浠嶅紑鏀俱€?
+- 2026-11-25锛氬浐瀹氱増 NetFilter 1.7.6.4 WFP x64 鏈満 IPv4 TCP 浜斿厓缁勮瘯楠屻€備袱涓缁戝畾涓嶅悓婧愮鍙ｇ殑杩涚▼杩炴帴鍚屼竴杩滅銆傞瑁呭畬鏁翠簲鍏冪粍瑙勫垯鍙垎鍒€変腑 A 鎴?B銆傚姩鎬佽瘯楠屽湪 `tcpConnectRequest` 涓牳瀵?A 鐨?PID锛岃鍙栧疄闄呮湰鍦板拰杩滅鍦板潃锛屽苟瀹夎 `NF_FILTER_AS_IP_PACKETS | NF_READONLY`銆傚畨瑁呰繑鍥?0锛孖P 鍥炶皟瑙傚療鍒?A 鐨勪竴涓嚭绔?SYN 鍜屽弻鍚戝寘锛孊 鏃?IP 鍥炶皟銆傜┖瑙勫垯涓洪浂锛屽彧鏈夎繙绔檺鍒剁殑瀵圭収鍚屾椂瑙傚療鍒?A銆丅銆傛祴璇曟湇鍔″仠姝㈠苟鍒犻櫎锛岄瀛?SYS 鍝堝笇鏈彉銆傛祴璇曡寖鍥翠负棰勭粦瀹?IPv4 TCP 鐨勫彧璇绘寚绀恒€?
+- 2026-11-25锛氭寜鐢ㄦ埛鎺堟潈鍙栨秷鐪熷疄椹卞姩楠岃瘉鐨?VM 涓撳睘瑕佹眰銆傛湰鏈轰娇鐢ㄥ浐瀹氱増 NetFilter 1.7.6.4 WFP x64 鍜岀嫭绔?C# 宸ヨ楠岃瘉 IPv4 IP 鍥炶皟銆傜┖瑙勫垯鏃跺鍙?TCP 鍜?UDP 鍧囦负闆跺洖璋冦€傞檺瀹氬崗璁€佽繙绔?IP 涓庣鍙ｏ紝浣跨敤 `NF_FILTER_AS_IP_PACKETS | NF_READONLY` 鏃讹紝`processId` 鍒嗗埆璁句负 A銆丅銆佸伐瑁?PID 鎴?0锛孉銆丅 鐨勬祦閲忓潎杩涘叆鍥炶皟銆傝缁勫悎鏈疄鐜版寜 PID 闅旂銆傛祴璇曞悗鏈嶅姟宸插垹闄わ紝棰勫瓨 SYS 鍝堝笇鏈彉銆傜敓浜ф暟鎹潰灏氭湭鎺ュ叆姝よ矾寰勩€?
+- 2026-11-25锛氬鍔?鏈満 UDP Echo 妯℃嫙锛岃鐩栧崟 IPv4 鍥炵幆鐩爣銆佸師鏍峰洖鍖呫€侀槦鍒楁弧鍜屽叧闂嫆鏀讹紝浠ュ強宸叉帴鏀舵暟鎹湪鍏抽棴鍚庡悇瀹屾垚涓€娆℃垚鍔熸垨瓒呮椂缁堟€併€傜幇鏈?UDP 鍔熻兘鏉＄洰缁х画寮€鏀俱€?
+- 2026-11-25锛歐01 澧炲姞 IPv4 UDP 瀛楁鏄犲皠鍙婃湁鐣屽鍒剁殑鏈満 fake 楠岃瘉銆傝В鏋愬師鍨嬩綅浜庢祴璇曟ā鍧椼€傜湡瀹炲洖璋冨唴瀛樸€乸ost 鎵€鏈夋潈鍜屽仠姝㈡椂搴忎粛寰呭彇璇侊紝瑙?IPv4 UDP 瀛楁鏄犲皠鍘熷瀷銆?
+- 2026-11-25锛歐01 鎵╁睍鍥哄畾 vendor x64 C 鎺㈤拡鍜屽疄闄?Rust 鍥炶皟琛ㄧ殑缂栬瘧鏈熸鏌ャ€俇DP 妲戒綅銆丆 鍑芥暟绛惧悕鍙?vendor 鏁版嵁缁撴瀯甯冨眬宸叉湁楠岃瘉銆俁ust UDP 鏁版嵁缁撴瀯銆佸畬鏁村姞杞藉悎绾﹀拰鍘傚晢鍥炶皟闈欐璇佹嵁浠嶅緟琛ラ綈銆傝 W01 ABI 涓?UDP 鍓嶇疆鏍稿銆?
+- 2026-11-25锛歐02-a 鏈嶅姟褰掑睘浠嶅緟瀹炵幇銆傚凡鏍稿 `nf_registerDriver` 鐨勭姸鎬佽繑鍥炲拰鎸夊悕绉版敞閿€濂戠害锛岃褰?鎸佹湁 SCM 鍒涘缓鍙ユ焺鐨勫彉鏇存彁妗堬紝寰呯‘璁や笌宸叉壒鍑嗘敞鍐岃璁＄殑鍏煎鍐冲畾銆?
+- 2026-11-25锛歐02-a 灏嗘柊寤烘枃浠剁殑鍘熷鍙ユ焺璐┛ CLI 鐢熷懡鍛ㄦ湡锛屽洖婊氬拰鍏抽棴閫氳繃鍙ユ焺娓呯悊銆傛祴璇曡鐩栭瀛樹繚鐣欍€佸叡浜鍙栥€佹浛鎹㈤槻鎶ゅ拰 fake 鏈嶅姟娓呯悊銆傜湡瀹為┍鍔ㄥ叡浜吋瀹规€у強鏈嶅姟褰掑睘浠嶅緟楠岃瘉鎴栧疄鐜般€?
+- 2026-11-25锛歐02-a 鏂囦欢杞鎺ュ叆鐙崰鍒涘缓涓庨儴鍒嗗鍒跺け璐ユ椂鎸夊師濮嬪彞鏌勬竻鐞嗐€傛祴璇曡鐩栭瀛樺悓鍐呭銆佷笉鍚屽唴瀹广€佹姠鍏堝垱寤哄拰鎸夊彞鏌勫垹闄ゃ€傝繍琛屾湡鏂囦欢褰掑睘鍙婃湇鍔″垱寤轰笌鍥炴粴浠嶅緟鍚庣画杞銆?
+- 2026-11-25锛歐02-a 澧炲姞 Windows CLI 鍏ㄥ眬 Mutex 涓茶闂ㄧ锛屾祴璇曡鐩栨嫆缁濈珵浜夎€呫€侀噴鏀惧悗閲嶆柊鑾峰彇鍜屽純缃攣閲嶆柊鑾峰彇銆傜嫭鍗犳枃浠跺垱寤恒€佹湇鍔″綊灞炲洖婊氬拰鐪熷疄椹卞姩楠屾敹浠嶅緟鍚庣画杞銆傝 CLI 骞跺彂鍜岃祫婧愬綊灞炪€?
+- 2026-11-20锛氬噯澶囧彲鎭㈠ VM 楠屾敹娓呭崟鍜?`scripts/verify-vm-acceptance.ps1`锛氭牎楠岀鐞嗗憳/蹇収纭銆佸墠缃共鍑€鐘舵€併€佽繍琛岃娴嬩簩杩涘埗銆佹柇瑷€閫€鍑?0銆佹湇鍔?鏂囦欢娓呯悊銆佺浉鍏抽┍鍔ㄩ泦鍚堜笉鍙橈紝骞剁敓鎴愭姤鍛娿€傛湭鍦ㄥ涓绘満鎵ц鐪熷疄椹卞姩锛沄M 缁撴灉寰呭崟鐙巿鏉冦€?- 2026-11-20锛氳ˉ `nf_init` 澶辫触娓呯悊鍏ュ彛 `cleanup_after_init_failure`锛堜笉璋冪敤 `nf_free`锛夛紝娴嬭瘯鏂█ free 鏈墽琛岋紱姝ｅ父鍜?stdin 澶辫触璺緞鍦ㄦ敞閿€鍚庢樉寮?`drop(library)`銆傛娊鍑?`wait_for_enter` 瑙ｅ喅 Clippy 涓诲嚱鏁拌鏁般€傚叏閲忛棬绂?31 涓祴璇曢€氳繃銆傜湡瀹?VM銆乀3 闅旂銆佹垚鍔熼€€鍑?0 浠嶅緟澶勭悊銆?- 2026-11-20锛氭帴鍏?`nf_init` 鍜?`nf_setIPEventHandler`锛欱ox 鎸佹湁 16+2 callback 琛紝`nf_init` 鎴愬姛鍚庤缃?IP handler锛涙竻鐞嗛『搴忔敼涓?`nf_free 鈫?stop 鈫?unregister 鈫?delete`锛屼粎鍦?`initialized=true` 鏃惰皟鐢?`nf_free`銆傛柊澧?init 鐘舵€佸拰 free 椤哄簭娴嬭瘯銆傚叏閲忛棬绂?30 涓祴璇曢€氳繃銆傜湡瀹?VM 楠岃瘉銆乀3 娴嬭瘯闅旂銆佹垚鍔熼€€鍑?0 浠嶅緟澶勭悊銆?- 2026-11-20锛氬疄鐜?16+2 鏃犻€昏緫 callback 琛紙packed ABI 澶у皬 128/16銆? 涓鐢ㄧ┖鍥炶皟锛夛紝鏆備互 `dead_code` 鍏佽淇濈暀锛涗笅涓€杞帴鍏?`nf_init`/`nf_setIPEventHandler` 鍜?`nf_free` 娓呯悊椤哄簭銆傚叏閲忛棬绂?28 涓祴璇曢€氳繃銆?- 2026-11-20锛氳ˉ T8 CLI 閫€鍑虹爜闆嗘垚娴嬭瘯锛堟棤鍙傛暟/鐩稿鍙傛暟=2銆佺己澶?DLL=1锛夛紱琛ユ敞鍐屽け璐ュ洖婊?helper 娴嬭瘯锛坈opied=true 鍒犻櫎銆乧opied=false 淇濈暀锛夛紝main 浣跨敤璇?helper銆傚叏閲忛棬绂?28 涓祴璇曢€氳繃锛涙垚鍔熼€€鍑?0銆佺湡瀹?SCM 闅旂銆乣nf_free`/DLL 鍗歌浇鏃舵満浠嶉渶 VM/鍚庣画澶勭悊銆?- 2026-11-20锛氬疄鐜?`enum_related_drivers` 骞舵帴鍏ュ惎鍔ㄦ竻鍗曪細`EnumServicesStatusExW` 1 MiB 缂撳啿銆?4 鏉′笂闄愩€乣truncated` 鏍囪銆佹帓闄?`netfilter2`銆佽緭鍑虹浉鍏抽┍鍔?state/ImagePath锛涚Щ闄や复鏃?`dead_code` 鍏佽銆傚叏閲忛棬绂?26 涓祴璇曢€氳繃銆?- 2026-11-20锛氳ˉ T4 娓呭崟鏃ュ織澶辫触娉ㄥ叆锛歚append_checklist_log_to` 杩斿洖閿欒锛岀敓浜у寘瑁呭彧鍛婅锛涙祴璇曡鐩栫洰褰曚綔涓烘棩蹇楃洰鏍囩殑澶辫触鍜屾甯告枃浠惰拷鍔犮€傚叏閲忛棬绂?26 涓祴璇曢€氳繃銆傛竻鍗曟潯鐩笂闄?`truncated` 浠嶅緟鐩稿叧椹卞姩鏋氫妇鎺ョ嚎銆?- 2026-11-20锛氳ˉ T2 鐢熷懡鍛ㄦ湡娉ㄥ叆娴嬭瘯锛歚wait_until_running_with` 瑕嗙洊 fake 鐘舵€佽縼绉汇€佽秴鏃躲€佹煡璇㈤敊璇紱鏂板娉ㄥ唽澶辫触鍚庢枃浠舵竻鐞嗐€佸垹闄ゅけ璐ャ€乧leanup 椤哄簭娴嬭瘯銆傚叏閲忛棬绂?25 涓祴璇曢€氳繃銆備富娴佺▼娉ㄥ唽澶辫触鍥炴粴銆乣nf_free` 椤哄簭銆丏LL 鍗歌浇鏃舵満銆乀4 娓呭崟澶辫触娉ㄥ叆銆乀3 鐪熷疄 SCM 闅旂銆乀8 閫€鍑虹爜 E2E 浠嶆湭瀹屾垚銆?- 2026-11-20锛氭寜 `windows-checker` 鎶ュ憡 TR-2026-11-20-01 淇纭闂锛歝leanup 娴嬭瘯鏀逛负娉ㄥ叆 stop锛屼笉鍐嶈Е纰扮湡瀹?`netfilter2`锛沗normalize_image_path` 鏀寔 `\??\` 鍜?`%SystemRoot%`锛沗load_exact` 琛モ€滀笉瀛樺湪鏂囦欢/闈?DLL鈥濊礋鍚戞祴璇曘€傚叏閲忛棬绂?21 涓祴璇曢€氳繃銆傛姤鍛婁腑鐨?T2 瀹屾暣鐢熷懡鍛ㄦ湡鐭╅樀銆乀3 鐪熷疄 SCM 娴嬭瘯闅旂銆乀4 娓呭崟澶辫触娉ㄥ叆銆乀8 閫€鍑虹爜 E2E 浠嶅緟澶勭悊銆?- 2026-11-20锛氳褰曢」鐩畾浣嶄负 Windows x64 Rust SDK锛涘綋鍓?`crates/app/client` 缁х画浣滀负寮€鍙?harness锛屼笉杩涜搴撳寲閲嶆瀯锛岀户缁寜鐜版湁闂ㄧ寮€鍙戙€?- 2026-11-19锛氬疄鐜?`EnumServicesStatusExW` FFI銆乣ENUM_SERVICE_STATUS_PROCESSW` ABI 缁撴瀯銆佺浉鍏抽┍鍔ㄨ繃婊ゅ拰瀹藉瓧绗︿覆鍔╂墜锛屽姞鍏?x64 ABI 澶у皬鏂█涓庤繃婊?杞崲娴嬭瘯锛涙灇涓惧嚱鏁板洜 100 琛岄棬绂佹媶鍒颁笅涓€杞紝鏆備互 `dead_code` 鍏佽淇濈暀銆?- 2026-11-19锛氬疄鐜?ImagePath 瑙勮寖鍖栵紙寮曞彿銆佸皬鍐欍€乣\SystemRoot\`銆乣\System32\`銆佺浉瀵?`system32\`锛夊苟鎺ュ叆鍚姩娓呭崟锛涙柊澧?`service_start_type` 鍜?`service_image_path` 涓ら」锛屾煡璇㈠け璐ユ椂涓ら」閮借 `ERR`銆?- 2026-11-19锛氬疄鐜?`QueryServiceConfigW` 鏈嶅姟閰嶇疆鏌ヨ锛岃繑鍥炲惎鍔ㄧ被鍨嬪拰鍘熷 ImagePath锛涘姞鍏?x64 ABI 澶у皬缂栬瘧鏈熸柇瑷€鍜?`EventLog` 鏌ヨ娴嬭瘯銆傚惎鍔ㄦ竻鍗曟帴鍏ャ€両magePath 瑙勮寖鍖栧拰鐩稿叧椹卞姩鏋氫妇寰呬笅涓€杞€?- 2026-11-19锛氬疄鐜板叧闂竻鍗曪細鏈嶅姟鏄惁娈嬬暀銆侀┍鍔ㄦ枃浠舵槸鍚︽寜 `copied` 鍒犻櫎鎴栦繚鐣欍€侀瀛樻枃浠?SHA-256 澶嶆牳锛涙甯告竻鐞嗐€佹敞鍐屽け璐ャ€丷UNNING 澶辫触銆乻tdin 澶辫触璺緞閮戒細杈撳嚭銆?- 2026-11-19锛氬疄鐜扮涓€鐗堝惎鍔ㄦ竻鍗曪細鏈嶅姟鐘舵€併€侀┍鍔?SHA-256銆乣nfapi.dll` 璺緞锛宻tdout + `logs/driver-checklist.log`锛屽彧鏈?`OK`/`ERR`锛宍ERR` 涓嶆敼鍙橀€€鍑虹爜銆傛祴璇?DLL 浠?`kernel32.dll` 鏀逛负闈?KnownDLL 鐨?`winhttp.dll`锛岄伩鍏嶆祴璇曡繘绋嬪伓鍙?487锛涜繛缁?3 娆″叏閲忛棬绂侀€氳繃銆?- 2026-11-19锛歚scripts/verify.ps1` 鍦ㄦ瀯寤哄墠鍒锋柊 `crates/**/*.rs` mtime锛岄伩鍏嶆簮鏂囦欢 mtime 钀藉悗瀵艰嚧 Cargo 璺宠繃閲嶇紪璇戙€佹祴璇曞嚭鐜伴敊璇?487锛涗笉鍒犻櫎 target cache銆?- 2026-11-19锛氭柊澧為棬绂侊細椹卞姩瀹夎鍜屾竻鐞嗗畬鎴愬悗杈撳嚭鏈夌晫鍚姩娓呭崟锛岄€愰」璁板綍 expected vs actual 鍙婃墍鏈夐鏈熷椹卞姩銆佹湇鍔°€佹枃浠躲€佽矾寰勩€佺姸鎬佸拰澶辫触锛涙竻鍗曞け璐ヤ笉鏀瑰彉涓绘祦绋嬩絾蹇呴』鍙銆?- 2026-11-19锛氬畬鎴愬鍒跺け璐ユ竻鐞嗭細鐩爣鍘熸湰涓嶅瓨鍦ㄦ椂鍒犻櫎閮ㄥ垎鏂囦欢锛岀洰鏍囧師鏈瓨鍦ㄦ椂淇濈暀骞舵姤鍛婏紱琛ュ厖婧愮己澶便€佺洰鏍囩埗鐩綍缂哄け绛夊け璐ユ祴璇曘€傚叏閲忛棬绂佸璺戦€氳繃銆傚彂鐜颁竴娆℃簮鏂囦欢 mtime 鏃╀簬娴嬭瘯浜岃繘鍒跺鑷?Cargo 璺宠繃閲嶇紪璇戙€乣native-library` 娴嬭瘯鎶ラ敊璇?487锛沗touch` 寮哄埗閲嶅缓鍚庨€氳繃锛屾牴鍥犳湭瀹屽叏璇佹槑銆?- 2026-11-18锛氭緞娓呴棬绂侊細姣忚疆缂栫爜鍚?AI 蹇呴』鏄惧紡璇锋眰鐢ㄦ埛鎻忚堪椤圭洰鐗瑰畾鎵ц閫昏緫锛屼笉寰椾互鐢ㄦ埛鏄笓瀹朵负鐢辫烦杩囷紱鍩虹璇硶/API 涓嶈€冭瘯銆?- 2026-11-18锛氭柊澧為棬绂侊細鐢ㄦ埛鏄啛缁冪殑 Go/C++/Linux 缃戠粶绋嬪簭鍛橈紝绂佹鍩虹璇硶/API 娴嬭瘯棰橈紱澶嶇洏鍙叧娉ㄩ」鐩壒瀹氱殑鎵ц閫昏緫銆佹墍鏈夋潈銆佸苟鍙戙€丄BI銆佸け璐ョ瓥鐣ュ拰璁捐鍋忓樊銆?- 2026-11-18锛氭柊澧為棬绂侊細姣忚疆缂栫爜瀹屾垚鍚庣珛鍗冲仠姝紝鐢辩敤鎴峰厛鎻忚堪鏂板浠ｇ爜鎵ц閫昏緫锛涘彧鏈夌敤鎴锋槑纭鈥滅户缁墽琛屸€濇墠鑳借繘鍏ヤ笅涓€杞€?- 2026-11-18锛氱敤鎴峰喅瀹氶噰鐢?xacc 鐨勫鍒?`.sys` + `nf_registerDriver`锛屾墿灞曞埌 `nf_init` + 16+2 鏃犻€昏緫 callback锛涢敊璇粺涓€ `Err(String)`锛屼笉淇濈暀閿欒鏋氫妇锛沇02-a 鍙傛暟鏀逛负 `nfapi.dll` 缁濆璺緞 + 婧?`netfilter2.sys` 缁濆璺緞銆?- 2026-11-18锛氭柊澧?`AGENTS.md` 搂0.11鈥撀?.16 闂ㄧ锛氭瀬鑷撮€昏緫绠€鍖栥€佺姝㈠姛鑳戒互澶栧皝瑁?鎶借薄銆侀€昏緫涓€鐩簡鐒躲€丷ust 娉ㄩ噴浣跨敤涓枃銆佺函鏁版嵁杞崲鍙敤绠€鍗曞嚱鏁板紡銆侀伩鍏嶇粨鏋勪綋銆?- 2026-11-18锛氭柊澧?xacc NFAPI 鎵ц閫昏緫瀵圭収锛屽浐瀹?`xacc-route-sdk2` 鎻愪氦 `8232fb5d`锛岃褰曞姩鎬佸簱瀵煎叆銆?0+3 瀵煎嚭瑙ｆ瀽銆?6+2 callback 娉ㄥ唽銆乣nf_registerDriver`/`nf_init` 鍚姩椤哄簭銆佸仠姝㈤『搴忥紝浠ュ強 xacc 涓嶆敞閿€椹卞姩鐨勫樊寮傘€?- 2026-11-18锛歐02-a 绗?1 杞疄鐜?`crates/app/client` 鍏ュ彛鍜屽弬鏁板绾︼紱3 涓柊娴嬭瘯鍜屽叏閲?`scripts/verify.ps1` 閫氳繃锛汥LL 鍔犺浇銆佺鍙疯В鏋愬拰椹卞姩鍚仠鏈疄鐜帮紝鐪熷疄椹卞姩鏈繍琛屻€傞娆″叏閲忔祴璇曟椂鏃㈡湁 `native-library` 娴嬭瘯鍑虹幇杩囦竴娆￠敊璇?487锛屽己鍒堕噸鏂扮紪璇戝悗娑堝け锛岀枒浼奸檲鏃ф祴璇曚簩杩涘埗锛屽凡璁板綍涓烘畫鐣欓闄┿€?- 2026-11-18锛氱敤鎴风‘璁?W02-a 鐨?`main` 鍙仛鍐呮牳椹卞姩鍔犺浇涓庨€€鍑哄嵏杞斤紱鏍稿疄 vendor 澶存枃浠跺拰 `nfapi.dll` 琛屼负锛岃褰?`nf_unRegisterDriver` 鍙垹闄ゆ湇鍔′笉鍋滄湇鍔°€佹敞鍐屽悗闇€妫€鏌ユ湇鍔?RUNNING銆乻ervice name 鍥哄畾 `netfilter2`锛涜璁℃彁妗?宸叉洿鏂般€?- 2026-11-17锛氭寜鐢ㄦ埛瑕佹眰灏嗗涔犻棬绂佷粠閫愯璇硶璁茶В/鐞嗚В灏忔祴鏀逛负鎵ц閫昏緫璇勫锛涘悓姝ユ洿鏂?`AGENTS.md` 搂0/搂15 鍜?鏂?Session 鐮斿彂涓庡涔犱氦鎺ワ紝涓嶆斁瀹借璁＄‘璁ゃ€佽嚜鍔ㄥ寲娴嬭瘯銆佸畨鍏ㄣ€佹彁浜ゆ垨鍙戝竷闂ㄧ銆?- 2026-11-17锛氭柊澧炶法 session 鐮斿彂涓庡涔犱氦鎺ワ紱璁板綍瀹為檯宸ヤ綔鍖哄凡鏈?DLL owner/鍗曠鍙峰師鍨嬨€佺粺涓€闂ㄧ缁撴灉銆佹寮忕悊瑙ｅ皬娴嬫湭瀹屾垚鍜?W02-a 灏氭湭鎺堟潈銆?- 2026-10-14锛歋0 瀹屾垚锛汻ust 1.97.1 MSVC x64銆佹渶灏?workspace銆丆argo.lock銆佽剼鏈嚜娴嬨€乄indows CI 鍜岀粺涓€ Release 楠岃瘉鍏ュ彛寤虹珛锛屾湰鍦?`scripts/verify.ps1` 鍏ㄩ噺閫氳繃銆?- 2026-10-14锛氭寜鐢ㄦ埛瑕佹眰閲嶅垝 S0锛氫粎瀹夎鍥哄畾 Rust 鐜骞跺噯澶?workspace銆佽嚜鍔ㄥ寲娴嬭瘯鍜?Windows CI锛涘師鍗忚/ABI/澶辫触/瀹归噺鍐呭闄嶇骇涓哄悗缁€愰樁娈电‘璁ょ殑璁捐鑽夋銆?- 2026-10-14锛氬畬鎴愰渶姹?鍗忚/NetFilter ABI/澶辫触绛栫暐/瀹归噺鐨勫垵姝ヨ皟鐮旓紱闅忓悗鎸夋渶鏂伴樁娈靛畾涔夐檷绾т负鍚庣画璁捐鑽夋锛屼笉璁″叆 S0 瀹屾垚鏉′欢銆?- 2026-10-14锛氶噸鏂板涔?`gxsdn2`銆乣xacc-route-sdk2` 鍜屽浐瀹氬洟闃熻鑼冿紝鏂板鏍圭骇 `AGENTS.md`锛屾槑纭渶姹?璁捐銆佹暟鎹潰銆佹祴璇曘€侀敊璇€丟it銆乀ag銆佸彂甯冨拰鍋滄闂ㄧ銆?- 2026-10-14锛氬垱寤洪」鐩繘灞曞彴璐︼紱璁板綍 Rust/NetFilter/8 瀛楄妭鍗忚鍩虹嚎銆丳0鈥揚2 瀹炴柦椤哄簭銆佸畬鏁?xacc 鍔熻兘鏄犲皠鍙婇€愬姛鑳借嚜鍔ㄥ寲娴嬭瘯瑕佹眰銆?- v0.3 GUI 瀵瑰凡鏍￠獙鐨勮妭鐐圭鐐规墽琛?UDP dial銆俉indows 鐢辨湭缁戝畾鐨?IPv4 socket 鎵ц connect锛岄殢鍚庡悓涓€ socket 鎵挎媴璁よ瘉鍜屼細璇濇敹鍙戙€傚弬鑰冪ǔ瀹?SDK `ff03d709d43db90cc2fe7bbedbfb3dd881e9064a` 鐨?`drivers/windows/netfilter/udp_session.go:606`銆傚洖鐜洖褰?`v03_gui_dial_authenticates_and_sends_udp_from_the_connected_socket` 鏍稿璁よ瘉銆佷唬鐞?UDP銆佷繚娲诲拰涓嬬嚎鏉ヨ嚜鍚屼竴鏈湴绔偣銆侶ost-Only 楠屾敹寰呭崗璋冦€?- D04-V02 琛ヨ璇佽瘖鏂部鐢ㄥ綋鍓?v0.3 鐘舵€佹満鍜屾櫘閫?GUI 鐘舵€佺閬撱€備笂杩扮ǔ瀹氬弬鑰冪殑 UDP dial 鐢ㄤ簬纭鍏ュ彛锛岃ˉ璁よ瘉璇婃柇澶嶇敤鏈伐浣滄爲宸叉湁鐘舵€佸拰璁℃椂銆傚洖褰?`startup_and_reauth_have_separate_ids_and_deadlines`銆乣matching_reauth_ack_stops_auth_retries_and_preserves_keepalive` 鍜?`reauth_status_pipe_keeps_latest_outcome_on_repeated_reads` 瑕嗙洊閲嶅閫氱煡銆佹垚鍔熴€佽秴鏃跺拰缁堟€佷繚鐣欍€傚瓧娈佃[鐘舵€佺閬揮(current-design.md#鐘舵€佹煡璇笌楠岃瘉)銆?  - 绁ㄦ嵁鍦ㄧ绁ㄥ搷搴旇В鐮佹椂杩涘叆娓呴浂瀹瑰櫒銆傝璇佸畬鎴愬悗鑻ュ惎鍔ㄥけ璐ワ紝鍘熻繛鎺ュ敖鍔涘彂閫佷竴娆″崗璁笅绾匡紝鍐嶉噴鏀炬湰鍦板鎺ュ瓧锛屽苟淇濈暀鍚姩澶辫触鍜岃妭鐐硅秴鏃跺厹搴曘€俙v03_driver_start_failure_sends_one_logout_on_original_socket` 鐢ㄩ┍鍔ㄦ枃浠剁己澶遍獙璇佸師閫€鍑虹爜銆佸崟娆′笅绾垮強绔彛閲婃斁銆?
+- [ ] 鏈満杩愮淮鍙板凡鎺ュ叆 GUI 鍛戒护鐧诲綍銆佸洖鐜祻瑙堝櫒鏌ヨ銆佹祦閲忚娴嬪拰浼氳瘽浠ｇ悊瑙勫垯銆傚洖褰?`loopback_requires_browser_token_and_revokes_it_on_stop`銆乣exact_proxy_rule_preserves_block_and_expires_with_session`銆傜湡瀹炴父鎴忎笌绛惧悕椹卞姩娴侀噺銆佺儹璺緞鎬ц兘寰呴獙鏀躲€俒鎺ュ彛涓庡閲廬(current-design.md#鏈満杩愮淮鍙?
 
-1. 设计和兼容行为已记录，无关键歧义。
-2. 正常路径、边界和新增失败分支都有自动化测试。
-3. 生产错误没有被静默转成成功、EOF、默认值或无条件 fallback。
-4. 队列、缓存、session、packet bytes 和诊断存储有明确硬上限。
-5. 启动失败、停止、取消和 panic 不遗留任务、driver callback、socket、路由或临时文件。
-6. 适用的 fmt、Clippy、测试、构建、集成和性能门禁通过。
-7. 文档状态、外部行为和测试证据在同一提交中更新。
-
-## 10. 已知风险与待确认事项
-
-1. **Rust 工具链缺失**：调研机器当前 PATH 中没有 `rustc`/`cargo`；建议对齐 xacc 的 Rust `1.96.0`，安装后再开始 S1。
-2. **参考基线不可复现**：client-cpp 关键协议和驱动文件位于脏工作区；必须先生成仓库内黄金 fixture。
-3. **协议严格度差异**：C++ codec 与协议文档对 IHL/total length 的检查不一致，建议采用严格解析并显式确认。
-4. **ICMP 进程归属**：当前没有已证明可靠的 NFAPI IP callback PID 映射；未解决前只能 Direct。
-5. **demo 驱动限制**：过滤 TCP/UDP 数量达到 demo 上限后可能要重启系统才能恢复；测试必须使用可恢复 VM，生产需要正式授权。
-6. **驱动签名**：最终用户环境需要微软认可的 kernel driver signing 流程。
-7. **失败策略**：需要最终确认普通 Proxy 准入失败是否 fail-open，以及 `must_proxy`/Block 是否一律 fail-closed。
-8. **控制面来源**：需要确认 VPN server、session ID、next-node ID、token 和节点列表来自静态配置还是服务端 API。
-9. **完整 xacc 范围**：本文件已纳入其主要生产能力，但 P2 能力不应阻塞首版基础 VPN 客户端交付。
-
-## 11. 更新记录
-
-- 2026-11-20：准备可恢复 VM 验收清单和 `scripts/verify-vm-acceptance.ps1`：校验管理员/快照确认、前置干净状态、运行被测二进制、断言退出 0、服务/文件清理、相关驱动集合不变，并生成报告。未在宿主机执行真实驱动；VM 结果待单独授权。
-- 2026-11-20：补 `nf_init` 失败清理入口 `cleanup_after_init_failure`（不调用 `nf_free`），测试断言 free 未执行；正常和 stdin 失败路径在注销后显式 `drop(library)`。抽出 `wait_for_enter` 解决 Clippy 主函数行数。全量门禁 31 个测试通过。真实 VM、T3 隔离、成功退出 0 仍待处理。
-- 2026-11-20：接入 `nf_init` 和 `nf_setIPEventHandler`：Box 持有 16+2 callback 表，`nf_init` 成功后设置 IP handler；清理顺序改为 `nf_free → stop → unregister → delete`，仅在 `initialized=true` 时调用 `nf_free`。新增 init 状态和 free 顺序测试。全量门禁 30 个测试通过。真实 VM 验证、T3 测试隔离、成功退出 0 仍待处理。
-- 2026-11-20：实现 16+2 无逻辑 callback 表（packed ABI 大小 128/16、6 个复用空回调），暂以 `dead_code` 允许保留；下一轮接入 `nf_init`/`nf_setIPEventHandler` 和 `nf_free` 清理顺序。全量门禁 28 个测试通过。
-- 2026-11-20：补 T8 CLI 退出码集成测试（无参数/相对参数=2、缺失 DLL=1）；补注册失败回滚 helper 测试（copied=true 删除、copied=false 保留），main 使用该 helper。全量门禁 28 个测试通过；成功退出 0、真实 SCM 隔离、`nf_free`/DLL 卸载时机仍需 VM/后续处理。
-- 2026-11-20：实现 `enum_related_drivers` 并接入启动清单：`EnumServicesStatusExW` 1 MiB 缓冲、64 条上限、`truncated` 标记、排除 `netfilter2`、输出相关驱动 state/ImagePath；移除临时 `dead_code` 允许。全量门禁 26 个测试通过。
-- 2026-11-20：补 T4 清单日志失败注入：`append_checklist_log_to` 返回错误，生产包装只告警；测试覆盖目录作为日志目标的失败和正常文件追加。全量门禁 26 个测试通过。清单条目上限/`truncated` 仍待相关驱动枚举接线。
-- 2026-11-20：补 T2 生命周期注入测试：`wait_until_running_with` 覆盖 fake 状态迁移、超时、查询错误；新增注册失败后文件清理、删除失败、cleanup 顺序测试。全量门禁 25 个测试通过。主流程注册失败回滚、`nf_free` 顺序、DLL 卸载时机、T4 清单失败注入、T3 真实 SCM 隔离、T8 退出码 E2E 仍未完成。
-- 2026-11-20：按 `windows-checker` 报告 TR-2026-11-20-01 修复确认问题：cleanup 测试改为注入 stop，不再触碰真实 `netfilter2`；`normalize_image_path` 支持 `\??\` 和 `%SystemRoot%`；`load_exact` 补“不存在文件/非 DLL”负向测试。全量门禁 21 个测试通过。报告中的 T2 完整生命周期矩阵、T3 真实 SCM 测试隔离、T4 清单失败注入、T8 退出码 E2E 仍待处理。
-- 2026-11-20：记录项目定位为 Windows x64 Rust SDK；当前 `crates/app/client` 继续作为开发 harness，不进行库化重构，继续按现有门禁开发。
-- 2026-11-19：实现 `EnumServicesStatusExW` FFI、`ENUM_SERVICE_STATUS_PROCESSW` ABI 结构、相关驱动过滤和宽字符串助手，加入 x64 ABI 大小断言与过滤/转换测试；枚举函数因 100 行门禁拆到下一轮，暂以 `dead_code` 允许保留。
-- 2026-11-19：实现 ImagePath 规范化（引号、小写、`\SystemRoot\`、`\System32\`、相对 `system32\`）并接入启动清单；新增 `service_start_type` 和 `service_image_path` 两项，查询失败时两项都记 `ERR`。
-- 2026-11-19：实现 `QueryServiceConfigW` 服务配置查询，返回启动类型和原始 ImagePath；加入 x64 ABI 大小编译期断言和 `EventLog` 查询测试。启动清单接入、ImagePath 规范化和相关驱动枚举待下一轮。
-- 2026-11-19：实现关闭清单：服务是否残留、驱动文件是否按 `copied` 删除或保留、预存文件 SHA-256 复核；正常清理、注册失败、RUNNING 失败、stdin 失败路径都会输出。
-- 2026-11-19：实现第一版启动清单：服务状态、驱动 SHA-256、`nfapi.dll` 路径，stdout + `logs/driver-checklist.log`，只有 `OK`/`ERR`，`ERR` 不改变退出码。测试 DLL 从 `kernel32.dll` 改为非 KnownDLL 的 `winhttp.dll`，避免测试进程偶发 487；连续 3 次全量门禁通过。
-- 2026-11-19：`scripts/verify.ps1` 在构建前刷新 `crates/**/*.rs` mtime，避免源文件 mtime 落后导致 Cargo 跳过重编译、测试出现错误 487；不删除 target cache。
-- 2026-11-19：新增门禁：驱动安装和清理完成后输出有界启动清单，逐项记录 expected vs actual 及所有预期外驱动、服务、文件、路径、状态和失败；清单失败不改变主流程但必须可见。
-- 2026-11-19：完成复制失败清理：目标原本不存在时删除部分文件，目标原本存在时保留并报告；补充源缺失、目标父目录缺失等失败测试。全量门禁复跑通过。发现一次源文件 mtime 早于测试二进制导致 Cargo 跳过重编译、`native-library` 测试报错误 487；`touch` 强制重建后通过，根因未完全证明。
-- 2026-11-18：澄清门禁：每轮编码后 AI 必须显式请求用户描述项目特定执行逻辑，不得以用户是专家为由跳过；基础语法/API 不考试。
-- 2026-11-18：新增门禁：用户是熟练的 Go/C++/Linux 网络程序员，禁止基础语法/API 测试题；复盘只关注项目特定的执行逻辑、所有权、并发、ABI、失败策略和设计偏差。
-- 2026-11-18：新增门禁：每轮编码完成后立即停止，由用户先描述新增代码执行逻辑；只有用户明确说“继续执行”才能进入下一轮。
-- 2026-11-18：用户决定采用 xacc 的复制 `.sys` + `nf_registerDriver`，扩展到 `nf_init` + 16+2 无逻辑 callback；错误统一 `Err(String)`，不保留错误枚举；W02-a 参数改为 `nfapi.dll` 绝对路径 + 源 `netfilter2.sys` 绝对路径。
-- 2026-11-18：新增 `AGENTS.md` §0.11–§0.16 门禁：极致逻辑简化、禁止功能以外封装/抽象、逻辑一目了然、Rust 注释使用中文、纯数据转换可用简单函数式、避免结构体。
-- 2026-11-18：新增 [xacc NFAPI 执行逻辑对照](nfapi-lifecycle-reference.md)，固定 `xacc-route-sdk2` 提交 `8232fb5d`，记录动态库导入、10+3 导出解析、16+2 callback 注册、`nf_registerDriver`/`nf_init` 启动顺序、停止顺序，以及 xacc 不注销驱动的差异。
-- 2026-11-18：W02-a 第 1 轮实现 `crates/app/client` 入口和参数契约；3 个新测试和全量 `scripts/verify.ps1` 通过；DLL 加载、符号解析和驱动启停未实现，真实驱动未运行。首次全量测试时既有 `native-library` 测试出现过一次错误 487，强制重新编译后消失，疑似陈旧测试二进制，已记录为残留风险。
-- 2026-11-18：用户确认 W02-a 的 `main` 只做内核驱动加载与退出卸载；核实 vendor 头文件和 `nfapi.dll` 行为，记录 `nf_unRegisterDriver` 只删除服务不停服务、注册后需检查服务 RUNNING、service name 固定 `netfilter2`；[设计提案](windows-driver-loader-design.md) 已更新。
-- 2026-11-17：按用户要求将学习门禁从逐行语法讲解/理解小测改为执行逻辑评审；同步更新 `AGENTS.md` §0/§15 和 [新 Session 研发与学习交接](session-handoff.md)，不放宽设计确认、自动化测试、安全、提交或发布门禁。
-- 2026-11-17：新增跨 session 研发与学习交接；记录实际工作区已有 DLL owner/单符号原型、统一门禁结果、正式理解小测未完成和 W02-a 尚未授权。
-- 2026-10-14：S0 完成；Rust 1.97.1 MSVC x64、最小 workspace、Cargo.lock、脚本自测、Windows CI 和统一 Release 验证入口建立，本地 `scripts/verify.ps1` 全量通过。
-- 2026-10-14：按用户要求重划 S0：仅安装固定 Rust 环境并准备 workspace、自动化测试和 Windows CI；原协议/ABI/失败/容量内容降级为后续逐阶段确认的设计草案。
-- 2026-10-14：完成需求/协议/NetFilter ABI/失败策略/容量的初步调研；随后按最新阶段定义降级为后续设计草案，不计入 S0 完成条件。
-- 2026-10-14：重新学习 `gxsdn2`、`xacc-route-sdk2` 和固定团队规范，新增根级 `AGENTS.md`，明确需求/设计、数据面、测试、错误、Git、Tag、发布和停止门禁。
-- 2026-10-14：创建项目进展台账；记录 Rust/NetFilter/8 字节协议基线、P0–P2 实施顺序、完整 xacc 功能映射及逐功能自动化测试要求。
+- 妗岄潰鍖呭彲杩佺Щ璺緞涓庤瘉涔︽瀯寤鸿緭鍏ャ€傛帶鍒堕潰 CA 涓?SDK 韬唤鍥哄畾浠?vpn-config/ca 鍜?vpn-config/sdk 璇诲叆锛孶DP 瀵嗛挜浠?vpn-keys 璇诲叆銆傚弻鍚?TLS 鍥炵幆娴嬭瘯鍦ㄧ嫭绔嬫簮鐮佺洰褰曚腑浣跨敤涓存椂鐢熸垚鐨勮瘉涔︼紝GUI 涓?connect 鍏ュ彛鍏卞悓浠庣▼搴忕洰褰曡В鏋愰┍鍔ㄨ祫婧愩€俤esktop_assets_follow_the_executable_directory 楠岃瘉榛樿璺緞銆佺浉瀵硅矾寰勫拰缁濆璺緞銆?- 杩愮淮鍙伴粯璁ょ洃鍚?`127.0.0.1:18080`锛屾祻瑙堝櫒杈撳叆鏈満杩愮淮瀵嗙爜鍚庢煡鐪嬬姸鎬併€傚洖褰?`console_accepts_only_its_loopback_host_and_port` 瑕嗙洊榛樿鍦板潃銆佸綋鍓嶇鍙ｅ拰寮傚父 Host銆備富绐楀彛鎺у埗闈㈢櫥褰曟垚鍔熷悗杩涘叆娓告垙涓庡尯鏈嶉€夋嫨椤点€?

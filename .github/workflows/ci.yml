@@ -16,6 +16,20 @@ jobs:
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: rustup toolchain install 1.97.1-x86_64-pc-windows-msvc --profile minimal --component rustfmt --component clippy
+      - name: Generate disposable SDK inputs for this runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir vpn-config
+          mkdir vpn-config/{ca,sdk,vpn-keys}
+          cd vpn-config
+          export MSYS2_ARG_CONV_EXCL='*'
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=fixture-root -keyout ca/root.key -out ca/ca.pem
+          openssl req -newkey rsa:2048 -nodes -subj /CN=fixture-client -keyout sdk/client.key -out sdk/client.csr
+          openssl x509 -req -days 1 -in sdk/client.csr -CA ca/ca.pem -CAkey ca/root.key -set_serial 1 -out sdk/client.pem
+          cat sdk/client.pem sdk/client.key > sdk/sdk-identity.pem
+          openssl rand -out vpn-keys/udp32.bin 32
       - name: Verify workspace
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1

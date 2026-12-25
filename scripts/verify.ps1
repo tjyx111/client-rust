@@ -40,6 +40,11 @@ $Steps = @(
         Arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $RepoRoot 'scripts\verify-docs.ps1'))
     },
     [pscustomobject]@{
+        Name = 'verify-vpn-config'
+        Command = $PowerShellExe
+        Arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $RepoRoot 'scripts\verify-vpn-config.ps1'))
+    },
+    [pscustomobject]@{
         Name = 'automation-self-test'
         Command = $PowerShellExe
         Arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $RepoRoot 'scripts\tests\verify-automation.ps1'))
@@ -57,7 +62,7 @@ $Steps = @(
     [pscustomobject]@{
         Name = 'cargo-test-release'
         Command = $CargoPath
-        Arguments = @('test', '--locked', '--release', '--workspace', '--all-features')
+        Arguments = @('test', '--locked', '--release', '--workspace', '--all-features', '--', '--test-threads=1')
     },
     [pscustomobject]@{
         Name = 'cargo-build-release'

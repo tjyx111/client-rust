@@ -1,5 +1,6 @@
 param(
-    [switch]$CheckExternalSources
+    [switch]$CheckExternalSources,
+    [switch]$CheckFakeDll
 )
 
 Set-StrictMode -Version Latest
@@ -9,6 +10,9 @@ $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $FixtureRoot = Join-Path $RepoRoot 'fixtures\design-freeze'
 $Utf8 = [System.Text.UTF8Encoding]::new($false, $true)
 $Checks = 0
+if ($CheckFakeDll -and -not $CheckExternalSources) {
+    throw '-CheckFakeDll requires -CheckExternalSources'
+}
 
 function Assert-True {
     param(
@@ -256,6 +260,35 @@ function Test-AbiFixture {
             @($includes | ForEach-Object { "/I$_" }) + @($probe)
         & $compiler @arguments
         Assert-True ($LASTEXITCODE -eq 0) 'MSVC NetFilter ABI probe failed'
+
+        if ($CheckFakeDll) {
+            $temp = Join-Path ([IO.Path]::GetTempPath()) ('svpn-nfapi-' + [guid]::NewGuid())
+            $null = New-Item -Path $temp -ItemType Directory
+            $fake = Join-Path $temp 'nfapi-fake.dll'
+            $previousFake = $env:SVPN_NFAPI_ABI_FAKE
+            Push-Location -LiteralPath $temp
+            try {
+                $fakeSource = Join-Path $FixtureRoot 'netfilter-abi-fake.c'
+                $exports = @('nf_registerDriver', 'nf_unRegisterDriver', 'nf_init', 'nf_setIPEventHandler',
+                    'fake_emit_udp', 'fake_emit_tcp', 'nf_free', 'nf_udpPostSend', 'nf_udpPostReceive',
+                    'nf_ipPostReceive')
+                $arguments = @('/nologo', '/TC', '/utf-8', '/W4', '/WX', '/GS-', '/Zl', '/LD') +
+                    @($includes | ForEach-Object { "/I$_" }) +
+                    @($fakeSource, '/link', '/NOENTRY', '/NODEFAULTLIB', '/INCREMENTAL:NO', '/OUT:nfapi-fake.dll') +
+                    @($exports | ForEach-Object { "/EXPORT:$_" })
+                & $compiler @arguments
+                Assert-True ($LASTEXITCODE -eq 0) 'MSVC NetFilter fake DLL build failed'
+                Set-Location -LiteralPath $RepoRoot
+                $env:SVPN_NFAPI_ABI_FAKE = $fake
+                & cargo test --locked --release -p simple-vpn-client --bin simple-vpn-client tests::nfapi_fake_dll_contract -- --ignored --exact
+                Assert-True ($LASTEXITCODE -eq 0) 'NetFilter fake DLL test failed'
+            } finally {
+                $env:SVPN_NFAPI_ABI_FAKE = $previousFake
+                Pop-Location
+                Get-ChildItem -LiteralPath $temp -File | Remove-Item
+                Remove-Item -LiteralPath $temp
+            }
+        }
     }
 }
 
@@ -300,7 +333,7 @@ function Test-RepositoryDocuments {
         'AGENTS.md',
         'README.md',
         'docs/project-progress.md',
-        'docs/design-freeze-draft.md',
+        'docs/current-design.md',
         'fixtures/design-freeze/legacy-vpn-vectors.json',
         'fixtures/design-freeze/netfilter-abi-x64.json',
         'fixtures/design-freeze/netfilter-abi-probe.c',
@@ -311,7 +344,7 @@ function Test-RepositoryDocuments {
     }
 
     $markdown = @(Get-ChildItem -LiteralPath $RepoRoot -Recurse -File -Filter '*.md' |
-        Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' })
+        Where-Object { $_.FullName -notmatch '[\\/](?:\.git|target)[\\/]' })
     $ledgerFiles = @()
     foreach ($file in $markdown) {
         $text = $Utf8.GetString([System.IO.File]::ReadAllBytes($file.FullName))

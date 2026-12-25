@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "scope": {"game_id": "cs2", "platform": 3, "game_area": 0, "proxy_mode": "process"},
+  "owned_processes": ["cs2.exe", "svchost.exe"],
+  "dns_default": "direct",
+  "rules": [
+    {"id": "game-udp", "priority": 10, "match": {"protocols": ["UDP", "DNS"], "processes": ["cs2.exe"]}, "action": "proxy"},
+    {"id": "steam-dns", "priority": 20, "match": {"protocols": ["DNS"], "processes": ["svchost.exe"], "domains": ["*.steamstatic.com", "*.steamserver.net", "*.steampowered.com", "*.steamcommunity.com"]}, "action": "proxy"}
+  ]
+}

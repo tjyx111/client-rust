@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "revision": "cs2-west-lab-1",
+  "game": "cs2",
+  "rule_version": 10001,
+  "rules": [
+    {"protocol":"dns","process":"cs2.exe","domain_suffix":"direct.cs2.test","action":"direct"},
+    {"protocol":"dns","process":"cs2.exe","domain_suffix":"block.cs2.test","action":"block"},
+    {"protocol":"dns","process":"cs2.exe","domain_suffix":"proxy.cs2.test","action":"proxy","resolver":"192.0.2.2:5353"},
+    {"protocol":"udp","process":"cs2.exe","dst_ip":"192.168.56.103","dst_port":29473,"action":"direct"},
+    {"protocol":"udp","process":"cs2.exe","dst_ip":"192.0.2.2","dst_port":29473,"action":"proxy"},
+    {"protocol":"tcp","process":"cs2.exe","dst_ip":"192.168.56.103","dst_port":29473,"action":"direct"},
+    {"protocol":"tcp","process":"cs2.exe","dst_ip":"192.0.2.2","dst_port":29473,"action":"proxy"}
+  ]
+}

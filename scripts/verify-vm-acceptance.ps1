@@ -4,14 +4,15 @@ param(
     [string]$DriverSys,
     [string]$ReportDir = 'logs\vm-acceptance',
     [switch]$Plan,
-    [switch]$ConfirmLabVm
+    [switch]$AutoExit,
+    [Alias('ConfirmLabVm')][switch]$ConfirmDriverTest
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Steps = @(
-    'Verify administrator and -ConfirmLabVm',
+    'Verify administrator and -ConfirmDriverTest',
     'Capture pre-state: netfilter2 service, driver hash, related drivers',
     'Run client binary; press Enter when prompted',
     'Capture post-state and exit code',
@@ -31,8 +32,8 @@ $principal = [Security.Principal.WindowsPrincipal]::new($identity)
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Run this script as Administrator.'
 }
-if (-not $ConfirmLabVm) {
-    throw 'Take a recoverable VM snapshot first, then pass -ConfirmLabVm.'
+if (-not $ConfirmDriverTest) {
+    throw 'Pass -ConfirmDriverTest to authorize the driver lifecycle test on this Windows system.'
 }
 foreach ($required in @($BinaryPath, $NfapiDll, $DriverSys)) {
     if ([string]::IsNullOrWhiteSpace($required)) {
@@ -68,13 +69,41 @@ else {
 }
 $preRelated = @(Get-RelatedDriverLines)
 if ($null -ne $preService -or ($preExists -and $preHash -ne $sourceHash)) {
-    throw 'Pre-state is not clean: netfilter2 service exists or driver hash differs. Use a clean snapshot or run the manual conflict scenario.'
+    throw 'Pre-state conflict: netfilter2 service exists or driver hash differs.'
 }
 
 $transcript = Join-Path $ReportDir 'client-output.txt'
-Write-Host 'Pre-state captured. Starting client; press Enter in the client when prompted.'
-& $BinaryPath $NfapiDll $DriverSys 2>&1 | Tee-Object -FilePath $transcript
-$exitCode = $LASTEXITCODE
+$checklistOffset = if (Test-Path -LiteralPath $checklistPath) {
+    (Get-Item -LiteralPath $checklistPath).Length
+} else { 0 }
+Write-Host 'Pre-state captured. Starting client.'
+$launch = @{
+    FilePath = $BinaryPath
+    ArgumentList = ('"{0}" "{1}"' -f $NfapiDll, $DriverSys)
+    NoNewWindow = $true
+    Wait = $true
+    PassThru = $true
+    RedirectStandardOutput = $transcript
+    RedirectStandardError = (Join-Path $ReportDir 'client-stderr.txt')
+}
+if ($AutoExit) {
+    $enterFile = Join-Path $ReportDir 'client-enter.txt'
+    Set-Content -LiteralPath $enterFile -Value '' -Encoding ASCII
+    $launch.RedirectStandardInput = $enterFile
+    $process = Start-Process @launch
+    $exitCode = $process.ExitCode
+    Get-Content -LiteralPath $transcript
+} else {
+    Write-Host 'Press Enter to stop the client after inspecting its startup checklist.'
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $BinaryPath $NfapiDll $DriverSys 2>&1 | Tee-Object -FilePath $transcript
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
+}
 
 $postService = Get-Netfilter2Service
 $postExists = Test-Path -LiteralPath $driverFile
@@ -109,11 +138,20 @@ if ($relatedDiff.Count -gt 0) {
 $checklistResult = 'MISSING'
 $checklistErrCount = 0
 if (Test-Path -LiteralPath $checklistPath) {
-    $checklistText = Get-Content -LiteralPath $checklistPath -Raw
+    $checklistStream = [IO.File]::OpenRead($checklistPath)
+    try {
+        $checklistStream.Position = $checklistOffset
+        $checklistReader = [IO.StreamReader]::new($checklistStream)
+        try { $checklistText = $checklistReader.ReadToEnd() }
+        finally { $checklistReader.Dispose() }
+    } finally { $checklistStream.Dispose() }
     $checklistResult = 'present'
     $checklistErrCount = ([regex]::Matches($checklistText, 'result=ERR')).Count
     if ($checklistText -notmatch 'phase=startup') {
         $failures.Add('checklist log has no startup phase')
+    }
+    if ($checklistText -notmatch '(?m)^.*phase=startup.*item=service_netfilter2.*actual="?4"?(?:\s|$)') {
+        $failures.Add('startup checklist does not show netfilter2 RUNNING')
     }
     if ($checklistText -notmatch 'phase=shutdown') {
         $failures.Add('checklist log has no shutdown phase')

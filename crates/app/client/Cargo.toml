@@ -6,13 +6,37 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+lab-fixtures = []
+
 [[bin]]
 name = "simple-vpn-client"
 path = "src/main.rs"
 
+[[bin]]
+name = "sdk-client"
+path = "src/gui_launcher.rs"
+
 [dependencies]
+getrandom = { version = "=0.3.4", features = ["std"] }
+httparse = "=1.10.1"
+httpdate = "=1.0.3"
 sha2 = "0.10"
+socket2 = "=0.6.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "=1.0.150"
+reqwest = { version = "=0.12.28", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
+x509-parser = { version = "=0.18.1", features = ["verify"] }
+zeroize = "=1.9.2"
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Controls_Dialogs", "Win32_UI_WindowsAndMessaging"] }
 simple-vpn-native-library = { path = "../../platform/windows/native-library" }
+
+simple-vpn-foundation = { path = "../../foundation/core" }
+
+[dev-dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_System_StationsAndDesktops"] }
+rcgen = { version = "=0.14.9", default-features = false, features = ["ring", "pem"] }
 
 [lints.rust]
 unsafe_code = "allow"

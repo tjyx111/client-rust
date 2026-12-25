@@ -6,5 +6,16 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[dependencies]
+aes = { version = "=0.8.4", features = ["zeroize"] }
+base64 = "0.22"
+hickory-proto = { version = "=0.25.2", default-features = false, features = ["std"] }
+chacha20poly1305 = "=0.10.1"
+zeroize = "=1.9.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "=1.0.150"
+sha2 = "0.10"
+arc-swap = "=1.9.2"
+
 [lints]
 workspace = true
