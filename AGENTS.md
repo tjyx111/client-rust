@@ -204,7 +204,7 @@ cargo build --locked --release --workspace --all-features
 - 一个 commit 只表达一个意图，并保持可构建、可测试；修复审查问题后重新审查受影响 diff。
 - 创建 commit 前验证 `user.name`、`user.email`、author 和 committer。当前批准身份为 `libenshuai <tjyx111@gmail.com>`；不一致时停止并请求确认，不得擅自改成参考仓库身份。
 - 未经用户明确要求不得 commit；未经单独明确要求不得 push、创建远端分支或 PR。
-- 禁止直接 push `main`；远端变更使用功能分支和 PR。push 前 fetch 最新远端：无未发布提交时 fast-forward，有未发布提交时 rebase 到最新目标分支，然后重跑门禁并检查最终 diff/history。
+- 经负责人明确授权，SDK 可通过非强制快进直接推送到 `main`，PR 可选。push 前 fetch 最新远端：无未发布提交时 fast-forward，有未发布提交时 rebase 到最新目标分支，然后重跑门禁并检查最终 diff/history。
 - 不得使用破坏性 Git 操作覆盖用户改动；不得清理、暂存、提交或改写与本任务无关的工作树内容。
 
 ## 13. Tag、发布、灰度与回滚
